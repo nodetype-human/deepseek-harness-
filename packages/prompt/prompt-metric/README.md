@@ -1,5 +1,7 @@
 # @deepseek-ai/dsh-prompt-metric
 
+English | [中文](README.zh.md)
+
 Metric capability for the prompt-optimization seams. `PromptMetricRegistry` (`ctx.promptMetrics`) is the registry of named scoring functions over signature-linked evidence samples; evaluation and optimization resolve their objective here so both name the same metric. A metric grades one `MetricSample` — signature, example, prediction — into a `MetricScore` whose `score` lies in [0, 1] and whose optional `feedback` text a reflective optimizer consumes alongside the score.
 
 The package ships two pure providers as exported factories:

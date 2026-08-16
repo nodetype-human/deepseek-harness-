@@ -10,7 +10,7 @@
 
 import { Context, Service } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
-import { createUserMessage, BlockAssembler, deepFreeze } from '@deepseek-ai/dsh-llm'
+import { createUserMessage, assembleStreamText, deepFreeze } from '@deepseek-ai/dsh-llm'
 import type { FinishReason, GenerateOptions, Message } from '@deepseek-ai/dsh-llm'
 import { SignatureId } from '@deepseek-ai/dsh-prompt-signature'
 import type { PromptDef } from '@deepseek-ai/dsh-prompt-signature'
@@ -426,19 +426,7 @@ export class PromptOptimizer extends Service {
       maxTokens: this.config.maxOutputTokens,
     })
     callDeadline.signal.throwIfAborted()
-    const assembler = new BlockAssembler()
-    for await (const chunk of this.ctx.llm.stream(options)) {
-      callDeadline.signal.throwIfAborted()
-      assembler.push(chunk)
-    }
-    callDeadline.signal.throwIfAborted()
-    const terminalError = finishError(assembler.finish)
-    if (terminalError !== undefined) throw terminalError
-    const blocks = assembler.blocks()
-    return blocks
-      .filter((block): block is Extract<(typeof blocks)[number], { type: 'text' }> => block.type === 'text')
-      .map(block => block.text)
-      .join('\n')
+    return await assembleStreamText(this.ctx.llm.stream(options), callDeadline.signal, finishError)
   }
 }
 

@@ -11,7 +11,7 @@
 import { randomUUID } from 'node:crypto'
 import { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
-import { createUserMessage, BlockAssembler, deepFreeze } from '@deepseek-ai/dsh-llm'
+import { createUserMessage, assembleStreamText, deepFreeze } from '@deepseek-ai/dsh-llm'
 import type { FinishReason, GenerateOptions, Message, ReasoningEffortId } from '@deepseek-ai/dsh-llm'
 import { PlannerEngine, WorkGraph, planConformance, singleUnitGraph } from '@deepseek-ai/dsh-planning'
 import type {
@@ -414,19 +414,7 @@ export class LlmPlannerEngine extends PlannerEngine {
       maxTokens: this.config.maxOutputTokens,
     })
     callDeadline.signal.throwIfAborted()
-    const assembler = new BlockAssembler()
-    for await (const chunk of this.ctx.llm.stream(options)) {
-      callDeadline.signal.throwIfAborted()
-      assembler.push(chunk)
-    }
-    callDeadline.signal.throwIfAborted()
-    const terminalError = finishError(assembler.finish)
-    if (terminalError !== undefined) throw terminalError
-    const blocks = assembler.blocks()
-    return blocks
-      .filter((block): block is Extract<(typeof blocks)[number], { type: 'text' }> => block.type === 'text')
-      .map(block => block.text)
-      .join('\n')
+    return await assembleStreamText(this.ctx.llm.stream(options), callDeadline.signal, finishError)
   }
 }
 

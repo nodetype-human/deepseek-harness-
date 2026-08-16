@@ -1,5 +1,7 @@
 # @deepseek-ai/dsh-prompt-selection
 
+English | [中文](README.zh.md)
+
 Evidence-gated variant selection for signature-linked prompts: the deterministic bandit that folds scored samples into per-variant priors and serves the variant the evidence promotes. `PromptSelection` (`ctx.promptSelection`) is consumer policy per the prompt family README — the catalogue stays a pure registry — and mounts as an ordinary cordis.yml row over `ctx.promptCatalog`.
 
 The discipline is the legacy loop's, and each constant encodes a past failure:

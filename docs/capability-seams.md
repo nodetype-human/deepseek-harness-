@@ -87,6 +87,19 @@ flowchart LR
   svc_userQuestions["ctx.userQuestions<br/>Human question/answer seam"]
   pkg_plan_mode["plan-mode"]
   svc_planMode["ctx.planMode<br/>Plan collaboration state"]
+  pkg_prompt_catalog["prompt-catalog"]
+  svc_promptCatalog["ctx.promptCatalog<br/>Signature-linked prompt catalogue"]
+  pkg_planner_llm["planner-llm"]
+  pkg_prompt_catalog_section["prompt-catalog-section"]
+  pkg_prompt_metric["prompt-metric"]
+  svc_promptMetrics["ctx.promptMetrics<br/>Prompt metric registry"]
+  pkg_prompt_selection["prompt-selection"]
+  svc_promptSelection["ctx.promptSelection<br/>Evidence-gated variant selection"]
+  pkg_prompt_optimizer["prompt-optimizer"]
+  svc_promptOptimizer["ctx.promptOptimizer<br/>Prompt evolution engine"]
+  pkg_planning["planning"]
+  svc_planner["ctx.planner<br/>Objective decomposition engine"]
+  pkg_tool_planner["tool-planner"]
   pkg_agent_presets["agent-presets"]
   svc_agentPresets["ctx.agentPresets<br/>Per-session agent composition"]
   pkg_commands["commands"]
@@ -237,6 +250,12 @@ flowchart LR
   pkg_modules --> svc_clientModules
   pkg_permission_presets --> svc_permissionPresets
   pkg_plan_mode --> svc_planMode
+  pkg_planner_llm --> svc_planner
+  pkg_planning --> svc_planner
+  pkg_prompt_catalog --> svc_promptCatalog
+  pkg_prompt_metric --> svc_promptMetrics
+  pkg_prompt_optimizer --> svc_promptOptimizer
+  pkg_prompt_selection --> svc_promptSelection
   pkg_pwsh_local --> svc_shell
   pkg_sandbox --> svc_sandbox
   pkg_sandbox_local --> svc_sandbox
@@ -328,6 +347,11 @@ flowchart LR
   svc_llm --> pkg_agent_loop
   svc_llm --> pkg_compaction_basic
   svc_lsp --> pkg_tool_lsp
+  svc_planner --> pkg_tool_planner
+  svc_promptCatalog --> pkg_planner_llm
+  svc_promptCatalog --> pkg_prompt_catalog_section
+  svc_promptSelection --> pkg_planner_llm
+  svc_promptSelection --> pkg_prompt_optimizer
   svc_sandbox --> pkg_bash_sandbox
   svc_sandbox --> pkg_terminal_bash
   svc_sandboxPolicy --> pkg_bash_sandbox
@@ -434,6 +458,11 @@ flowchart LR
 | `ctx.tools` | `core` | [`tools`](../packages/core/tools) | - | [`agent-loop`](../packages/core/agent-loop), [`tool-ask-user`](../packages/interaction/tool-ask-user), [`tool-bash`](../packages/shell/tool-bash), [`tool-cordis`](../packages/extensions/tool-cordis), [`tool-fs`](../packages/fs/tool-fs), [`tool-terminal`](../packages/terminal/tool-terminal), [`tool-skill`](../packages/skill/tool-skill), [`tool-subagent`](../packages/subagent/tool-subagent), [`tool-todo`](../packages/todo/tool-todo), [`tool-web`](../packages/web/tool-web) | - | Registers capabilities, owns Code Mode transport, and routes calls through pre-policy, monotonic guards, around dispatch, post-policy, and final-result observation. |
 | `ctx.userQuestions` | `seam` | [`user-questions`](../packages/interaction/user-questions) | - | [`tool-ask-user`](../packages/interaction/tool-ask-user) | - | UI front ends provide the active human-answer provider; tool-ask-user pauses a tool call on the provider-neutral ask() promise. |
 | `ctx.planMode` | `core` | [`plan-mode`](../packages/plan/plan-mode) | - | - | - | Folds logged plan/mode state, flushes user selections at turn boundaries, renders deployment-owned guidance, registers /plan, and keeps the plan-exit schema stable across transitions. |
+| `ctx.promptCatalog` | `core` | [`prompt-catalog`](../packages/prompt/prompt-catalog) | - | [`planner-llm`](../packages/planning/planner-llm), [`prompt-catalog-section`](../packages/prompt/prompt-catalog-section) | - | Registry of typed, versioned prompt definitions resolved by name, version, and parentVersion ancestry; the planner resolves its decomposition guidance and the section plugin serves one signature into the system prompt. |
+| `ctx.promptMetrics` | `core` | [`prompt-metric`](../packages/prompt/prompt-metric) | - | - | - | Registry of named scoring functions over signature-linked evidence samples; conformance and deterministic-check providers ship in-package, and evaluation and optimization resolve their objective here. |
+| `ctx.promptSelection` | `core` | [`prompt-selection`](../packages/prompt/prompt-selection) | - | [`planner-llm`](../packages/planning/planner-llm), [`prompt-optimizer`](../packages/prompt/prompt-optimizer) | - | Deterministic bandit folding scored samples into per-variant priors with maturity, margin, duel, and held-out discipline; the planner resolves guidance through it and the optimizer reads parent priors from it. |
+| `ctx.promptOptimizer` | `core` | [`prompt-optimizer`](../packages/prompt/prompt-optimizer) | - | - | - | Mutates a signature's catalogue variant into a lineage-tracked child through one auxiliary model call steered by the staged meta prompts; output enters service only as catalogue rows, and the rewriter fold scores back through the selection service. |
+| `ctx.planner` | `seam` | [`planning`](../packages/planning/planning) | [`planner-llm`](../packages/planning/planner-llm) | [`tool-planner`](../packages/planning/tool-planner) | - | Maps an objective to a correct-by-birth work graph; the LLM provider parses one bounded auxiliary call and falls back to a single unit, and the consult tool surfaces the terse plan to the model. |
 | `ctx.agentPresets` | `core` | [`agent-presets`](../packages/preset/agent-presets) | - | - | - | Discovers preset directories over trusted and user-authored roots and mounts one preset cordis.yml under an agent scope during creation, rejecting a row that never activates or that publishes into the root service realm. |
 | `ctx.commands` | `core` | [`commands`](../packages/interaction/commands) | - | - | - | Plugins register direct human commands without sending invocations to the model. |
 | `ctx.sessionProjections` | `core` | [`session-projection`](../packages/session/session-projection) | - | [`tool-todo`](../packages/todo/tool-todo), [`session-title`](../packages/session/session-title), [`host-apiproxy`](../packages/host/apiproxy) | - | Domains register state-driven fold units; the eager drive keeps per-session watermark states and api-proxy serves baselines and pushes changed values. |

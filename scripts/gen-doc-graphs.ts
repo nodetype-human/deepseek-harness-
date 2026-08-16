@@ -293,6 +293,28 @@ const SERVICE_ROLES: ServiceRole[] = [
     note: 'Registry of typed, versioned prompt definitions resolved by name, version, and parentVersion ancestry; the planner resolves its decomposition guidance and the section plugin serves one signature into the system prompt.',
   },
   {
+    key: 'promptMetrics',
+    pkg: 'prompt-metric',
+    title: 'Prompt metric registry',
+    mode: 'core',
+    note: 'Registry of named scoring functions over signature-linked evidence samples; conformance and deterministic-check providers ship in-package, and evaluation and optimization resolve their objective here.',
+  },
+  {
+    key: 'promptSelection',
+    pkg: 'prompt-selection',
+    title: 'Evidence-gated variant selection',
+    mode: 'core',
+    consumers: ['planner-llm', 'prompt-optimizer'],
+    note: 'Deterministic bandit folding scored samples into per-variant priors with maturity, margin, duel, and held-out discipline; the planner resolves guidance through it and the optimizer reads parent priors from it.',
+  },
+  {
+    key: 'promptOptimizer',
+    pkg: 'prompt-optimizer',
+    title: 'Prompt evolution engine',
+    mode: 'core',
+    note: 'Mutates a signature\'s catalogue variant into a lineage-tracked child through one auxiliary model call steered by the staged meta prompts; output enters service only as catalogue rows, and the rewriter fold scores back through the selection service.',
+  },
+  {
     key: 'planner',
     pkg: 'planning',
     title: 'Objective decomposition engine',

@@ -89,6 +89,19 @@ flowchart LR
   svc_userQuestions["ctx.userQuestions<br/>Human question/answer seam"]
   pkg_plan_mode["plan-mode"]
   svc_planMode["ctx.planMode<br/>Plan collaboration state"]
+  pkg_prompt_catalog["prompt-catalog"]
+  svc_promptCatalog["ctx.promptCatalog<br/>Signature-linked prompt catalogue"]
+  pkg_planner_llm["planner-llm"]
+  pkg_prompt_catalog_section["prompt-catalog-section"]
+  pkg_prompt_metric["prompt-metric"]
+  svc_promptMetrics["ctx.promptMetrics<br/>Prompt metric registry"]
+  pkg_prompt_selection["prompt-selection"]
+  svc_promptSelection["ctx.promptSelection<br/>Evidence-gated variant selection"]
+  pkg_prompt_optimizer["prompt-optimizer"]
+  svc_promptOptimizer["ctx.promptOptimizer<br/>Prompt evolution engine"]
+  pkg_planning["planning"]
+  svc_planner["ctx.planner<br/>Objective decomposition engine"]
+  pkg_tool_planner["tool-planner"]
   pkg_agent_presets["agent-presets"]
   svc_agentPresets["ctx.agentPresets<br/>Per-session agent composition"]
   pkg_commands["commands"]
@@ -239,6 +252,12 @@ flowchart LR
   pkg_modules --> svc_clientModules
   pkg_permission_presets --> svc_permissionPresets
   pkg_plan_mode --> svc_planMode
+  pkg_planner_llm --> svc_planner
+  pkg_planning --> svc_planner
+  pkg_prompt_catalog --> svc_promptCatalog
+  pkg_prompt_metric --> svc_promptMetrics
+  pkg_prompt_optimizer --> svc_promptOptimizer
+  pkg_prompt_selection --> svc_promptSelection
   pkg_pwsh_local --> svc_shell
   pkg_sandbox --> svc_sandbox
   pkg_sandbox_local --> svc_sandbox
@@ -330,6 +349,11 @@ flowchart LR
   svc_llm --> pkg_agent_loop
   svc_llm --> pkg_compaction_basic
   svc_lsp --> pkg_tool_lsp
+  svc_planner --> pkg_tool_planner
+  svc_promptCatalog --> pkg_planner_llm
+  svc_promptCatalog --> pkg_prompt_catalog_section
+  svc_promptSelection --> pkg_planner_llm
+  svc_promptSelection --> pkg_prompt_optimizer
   svc_sandbox --> pkg_bash_sandbox
   svc_sandbox --> pkg_terminal_bash
   svc_sandboxPolicy --> pkg_bash_sandbox
@@ -436,6 +460,11 @@ flowchart LR
 | `ctx.tools` | `core` | [`tools`](../packages/core/tools) | - | [`agent-loop`](../packages/core/agent-loop), [`tool-ask-user`](../packages/interaction/tool-ask-user), [`tool-bash`](../packages/shell/tool-bash), [`tool-cordis`](../packages/extensions/tool-cordis), [`tool-fs`](../packages/fs/tool-fs), [`tool-terminal`](../packages/terminal/tool-terminal), [`tool-skill`](../packages/skill/tool-skill), [`tool-subagent`](../packages/subagent/tool-subagent), [`tool-todo`](../packages/todo/tool-todo), [`tool-web`](../packages/web/tool-web) | - | 注册能力，负责 Code Mode 传输，并让调用依次经过策略前处理、单调守卫、环绕分派、策略后处理和最终结果观测。 |
 | `ctx.userQuestions` | `seam` | [`user-questions`](../packages/interaction/user-questions) | - | [`tool-ask-user`](../packages/interaction/tool-ask-user) | - | UI 前端提供当前生效的人工回答提供方；tool-ask-user 在提供方无关的 ask() promise 上暂停工具调用。 |
 | `ctx.planMode` | `core` | [`plan-mode`](../packages/plan/plan-mode) | - | - | - | 折叠已记录的计划／模式状态，在轮次边界刷新用户选择，渲染由部署方拥有的指导信息，注册 /plan，并在状态转换期间保持计划退出 schema 稳定。 |
+| `ctx.promptCatalog` | `core` | [`prompt-catalog`](../packages/prompt/prompt-catalog) | - | [`planner-llm`](../packages/planning/planner-llm), [`prompt-catalog-section`](../packages/prompt/prompt-catalog-section) | - | 类型化、带版本的提示词定义注册表，按名称、版本与 parentVersion 谱系解析；planner 从中解析其分解指导，section 插件将一个签名服务进系统提示词。 |
+| `ctx.promptMetrics` | `core` | [`prompt-metric`](../packages/prompt/prompt-metric) | - | - | - | 与签名关联的证据样本上命名的评分函数注册表；一致性与确定性检查提供者随包交付，评估与优化在此解析各自的目标。 |
+| `ctx.promptSelection` | `core` | [`prompt-selection`](../packages/prompt/prompt-selection) | - | [`planner-llm`](../packages/planning/planner-llm), [`prompt-optimizer`](../packages/prompt/prompt-optimizer) | - | 将计分样本折叠为按变体先验的确定性多臂老虎机，遵循成熟度、边际、对决与留出纪律；planner 经由它解析指导，优化器从它读取父代先验。 |
+| `ctx.promptOptimizer` | `core` | [`prompt-optimizer`](../packages/prompt/prompt-optimizer) | - | - | - | 经由一次由预备 meta 提示词引导的辅助模型调用，将签名的目录变体变异为带谱系的子代；输出只以目录行的形式进入服务，改写者折叠经由选择服务计回分数。 |
+| `ctx.planner` | `seam` | [`planning`](../packages/planning/planning) | [`planner-llm`](../packages/planning/planner-llm) | [`tool-planner`](../packages/planning/tool-planner) | - | 将目标映射为构造即正确的作业图；LLM 提供方解析一次有界的辅助调用并回退到单单元，consult 工具向模型呈现精简的计划。 |
 | `ctx.agentPresets` | `core` | [`agent-presets`](../packages/preset/agent-presets) | - | - | - | 在受信任根目录与用户创作根目录上发现 preset 目录，并在创建期把一份 preset cordis.yml 挂载到 agent 作用域之下，拒绝始终未激活或向根服务 realm 发布服务的行。 |
 | `ctx.commands` | `core` | [`commands`](../packages/interaction/commands) | - | - | - | 插件注册直接面向人的命令，而不会把调用发送给模型。 |
 | `ctx.sessionProjections` | `core` | [`session-projection`](../packages/session/session-projection) | - | [`tool-todo`](../packages/todo/tool-todo), [`session-title`](../packages/session/session-title), [`host-apiproxy`](../packages/host/apiproxy) | - | 各领域注册由状态驱动的折叠单元；主动驱动过程维护每个会话的水位状态，api-proxy 提供基线并推送发生变化的值。 |

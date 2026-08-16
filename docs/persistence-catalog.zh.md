@@ -531,6 +531,58 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
 
 来源：[`packages/plan/plan-mode/src/index.ts:53`](../packages/plan/plan-mode/src/index.ts)
 
+### `planner/*`
+
+<a id="plannerrequest--log-only"></a>
+
+#### `planner/request` — log-only
+
+```ts persistence-catalog
+/** Log-only pre-dispatch record of one planner model request. */
+'planner/request': PlannerLlmRequestEventData
+```
+
+来源：[`packages/planning/planner-llm/src/index.ts:176`](../packages/planning/planner-llm/src/index.ts)
+
+### `prompt-evidence/*`
+
+<a id="prompt-evidencesample--log-only"></a>
+
+#### `prompt-evidence/sample` — log-only
+
+```ts persistence-catalog
+/** Log-only evidence sample scored for the served planner variant. */
+'prompt-evidence/sample': PlannerEvidenceEventData
+```
+
+来源：[`packages/planning/planner-llm/src/index.ts:178`](../packages/planning/planner-llm/src/index.ts)
+
+### `prompt-optimizer/*`
+
+<a id="prompt-optimizerrequest--log-only"></a>
+
+#### `prompt-optimizer/request` — log-only
+
+```ts persistence-catalog
+/** Log-only pre-dispatch record of one optimizer model request. */
+'prompt-optimizer/request': PromptOptimizerRequestEventData
+```
+
+来源：[`packages/prompt/prompt-optimizer/src/index.ts:181`](../packages/prompt/prompt-optimizer/src/index.ts)
+
+### `prompt-selection/*`
+
+<a id="prompt-selectionflip--log-only"></a>
+
+#### `prompt-selection/flip` — log-only
+
+```ts persistence-catalog
+/** Log-only record of one served-variant change for a session. */
+'prompt-selection/flip': PromptSelectionFlipEventData
+```
+
+来源：[`packages/prompt/prompt-selection/src/index.ts:43`](../packages/prompt/prompt-selection/src/index.ts)
+
 ### `request/*`
 
 <a id="requestcontext--log-only"></a>

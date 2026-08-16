@@ -133,7 +133,7 @@ export class WorkGraph {
       order.push(id)
       for (const unit of this.unitList) {
         if (!unit.dependencySet.includes(id)) continue
-        const remaining = indegree.get(unit.id)! - 1
+        const remaining = (indegree.get(unit.id) as number) - 1
         indegree.set(unit.id, remaining)
         if (remaining === 0) ready.push(unit.id)
       }
@@ -156,13 +156,13 @@ export function groupIntoPhases(graph: WorkGraph): Phase[] {
     const unit = graph.units().find(candidate => candidate.id === id) as WorkUnit
     let unitDepth = 0
     for (const dependency of unit.dependencySet) {
-      unitDepth = Math.max(unitDepth, depth.get(dependency)! + 1)
+      unitDepth = Math.max(unitDepth, (depth.get(dependency) as number) + 1)
     }
     depth.set(id, unitDepth)
   }
   const phases: Phase[] = []
   for (const unit of graph.units()) {
-    const unitDepth = depth.get(unit.id)!
+    const unitDepth = depth.get(unit.id) as number
     let phase = phases.find(candidate => candidate.depth === unitDepth)
     if (phase === undefined) {
       phase = { depth: unitDepth, unitIds: [] }

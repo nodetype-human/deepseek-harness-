@@ -1,5 +1,7 @@
 # @deepseek-ai/dsh-prompt-optimizer
 
+English | [中文](README.zh.md)
+
 Evolution seam for signature-linked prompts. `PromptOptimizer` (`ctx.promptOptimizer`) mutates a signature's catalogue variant into a lineage-tracked child through one auxiliary model call steered by the staged meta prompts, bounds the contending frontier, and folds the rewriter's measured improvement back into the meta variant's evidence. Optimizer output enters service only as catalogue rows — a child registers with a `parentVersion` edge and matures under the selection service like any authored variant; nothing loadable bypasses the catalogue.
 
 ## Behavior

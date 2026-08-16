@@ -352,6 +352,71 @@
       "source": "packages/core/system-prompt/src/index.ts"
     },
     {
+      "doc": "docs/subsystems/system-prompt.md",
+      "symbol": "MetricName",
+      "source": "packages/prompt/prompt-metric/src/brand.ts"
+    },
+    {
+      "doc": "docs/subsystems/system-prompt.md",
+      "symbol": "MetricSpec",
+      "source": "packages/prompt/prompt-metric/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/system-prompt.md",
+      "symbol": "PromptMetric",
+      "source": "packages/prompt/prompt-metric/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/system-prompt.md",
+      "symbol": "MetricSample",
+      "source": "packages/prompt/prompt-metric/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/system-prompt.md",
+      "symbol": "MetricScore",
+      "source": "packages/prompt/prompt-metric/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/system-prompt.md",
+      "symbol": "EvidenceSample",
+      "source": "packages/prompt/prompt-selection/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/system-prompt.md",
+      "symbol": "SelectionReason",
+      "source": "packages/prompt/prompt-selection/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/system-prompt.md",
+      "symbol": "SelectionDecision",
+      "source": "packages/prompt/prompt-selection/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/system-prompt.md",
+      "symbol": "VariantEvidence",
+      "source": "packages/prompt/prompt-selection/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/system-prompt.md",
+      "symbol": "EvolveMode",
+      "source": "packages/prompt/prompt-optimizer/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/system-prompt.md",
+      "symbol": "EvolveRequest",
+      "source": "packages/prompt/prompt-optimizer/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/system-prompt.md",
+      "symbol": "EvolveResult",
+      "source": "packages/prompt/prompt-optimizer/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/system-prompt.md",
+      "symbol": "RewriterRewardRequest",
+      "source": "packages/prompt/prompt-optimizer/src/types.ts"
+    },
+    {
       "doc": "docs/subsystems/llm-streaming.md",
       "symbol": "StreamChunk",
       "source": "packages/llm/llm/src/types.ts"

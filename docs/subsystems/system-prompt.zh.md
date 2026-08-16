@@ -84,6 +84,170 @@ interface PromptContext {
 }
 ```
 
+## 提示词度量
+
+`PromptMetricRegistry`（`ctx.promptMetrics`）保存针对签名关联证据样本的具名评分函数；评估与优化都在此解析各自的目标，使两者使用同一个度量。度量把一个 `MetricSample`——签名、样本、预测——评为 `MetricScore`，其可选反馈文本供反思式优化器与分数一同消费。
+
+```ts type-equiv
+/** Opaque identity of one registered metric. */
+type MetricName = Branded<'MetricName'>
+```
+
+```ts type-equiv
+/** One named metric registration. */
+interface MetricSpec {
+  /** The metric's registry identity. */
+  readonly name: MetricName
+  /** The scoring function. */
+  readonly metric: PromptMetric
+}
+```
+
+```ts type-equiv
+/**
+ * A scoring function over one graded unit. Synchronous providers return the
+ * score directly; model-backed judges may return a promise.
+ */
+type PromptMetric = (sample: MetricSample) => MetricScore | Promise<MetricScore>
+```
+
+```ts type-equiv
+/** The graded unit: one example, one prediction, the contract both claim. */
+interface MetricSample {
+  /** The signature the sample and prediction belong to. */
+  readonly signature: PromptSignature
+  /** The scored task sample. */
+  readonly example: Example
+  /** The produced output under measurement. */
+  readonly prediction: Prediction
+}
+```
+
+```ts type-equiv
+/**
+ * One metric outcome: a score in [0, 1] plus optional textual feedback a
+ * reflective optimizer consumes alongside the score.
+ */
+interface MetricScore {
+  /** The outcome score, 0 (failed) to 1 (fully satisfied). */
+  readonly score: number
+  /** Optional textual feedback naming what the score reflects. */
+  readonly feedback?: string
+}
+```
+
+## 变体选择
+
+`PromptSelection`（`ctx.promptSelection`）把计分样本折叠为按变体累积的证据，并提供证据所提升的变体。样本携带确定性任务标识，使匹配任务可跨变体配对；留出任务永不进入选择先验。
+
+```ts type-equiv
+/** One scored sample attributed to the variant that was served for the task. */
+interface EvidenceSample {
+  /** Signature the sample belongs to. */
+  readonly signature: SignatureId
+  /** The exact served variant the score is attributed to. */
+  readonly version: string
+  /** Task identity pairing this sample across variants. */
+  readonly taskId: TaskId
+  /** The metric score in [0, 1]. */
+  readonly score: number
+}
+```
+
+```ts type-equiv
+/** Why the bandit serves the chosen variant. */
+type SelectionReason =
+  /** The shipped default: no promotable challenger earned the margin. */
+  | 'baseline'
+  /** The highest matured prior cleared the margin over the baseline. */
+  | 'exploit'
+  /** The challenger won matched-task duels against the incumbent. */
+  | 'duel'
+  /** A lagging matured variant's optimistic bound cleared the leader's mean. */
+  | 're-explore'
+```
+
+```ts type-equiv
+/** One selection outcome: the served variant against its baseline. */
+interface SelectionDecision {
+  /** The variant to serve. */
+  readonly served: PromptDef
+  /** The shipped default the challenger displaced, or the served variant itself. */
+  readonly baseline: PromptDef
+  /** Why the served variant won. */
+  readonly reason: SelectionReason
+}
+```
+
+```ts type-equiv
+/** One variant's evidence as the selection service reports it. */
+interface VariantEvidence {
+  /** The variant's version. */
+  readonly version: string
+  /** Samples folded into the prior. */
+  readonly count: number
+  /** Samples held back from the prior. */
+  readonly heldOutCount: number
+  /** The mean of folded scores; absent without samples. */
+  readonly prior?: number
+}
+```
+
+## 提示词演化
+
+`PromptOptimizer`（`ctx.promptOptimizer`）经由一次辅助模型调用，在预备 meta 提示词的引导下，把签名所属的目录变体变异为带谱系的子代；优化器输出仅以目录行的形式进入服务。`foldRewriterReward` 以子代取得的改进为改写者计分。
+
+```ts type-equiv
+/** The mutation operator: incremental wording or structural recomposition. */
+type EvolveMode = 'rewrite' | 'restructure'
+```
+
+```ts type-equiv
+/** One request to evolve a signature's variant. */
+interface EvolveRequest {
+  /** Signature whose variant evolves. */
+  readonly signature: SignatureId | string
+  /** Failure-grounded feedback the mutation must address; non-empty. */
+  readonly feedback: string
+  /** Mutation operator; incremental rewrite by default. */
+  readonly mode?: EvolveMode
+  /** Exact parent variant; the catalogue's latest registration by default. */
+  readonly version?: string
+  /** Caller cancellation; the call settles promptly after abort. */
+  readonly signal?: AbortSignal
+  /** Session recording the auxiliary model request, when supplied. */
+  readonly session?: Session
+}
+```
+
+```ts type-equiv
+/** One evolve outcome: the registered child against its parent. */
+interface EvolveResult {
+  /** The registered child variant. */
+  readonly child: PromptDef
+  /** The variant the child derives from. */
+  readonly parent: PromptDef
+  /** The one-line rationale the rewriter supplied. */
+  readonly rationale: string
+}
+```
+
+```ts type-equiv
+/** The inputs one rewriter-reward fold is computed from. */
+interface RewriterRewardRequest {
+  /** Signature of the meta prompt that authored the child. */
+  readonly metaSignature: SignatureId | string
+  /** The exact meta variant that authored the child. */
+  readonly metaVersion: string
+  /** The evolved child variant. */
+  readonly child: PromptDef
+  /** The parent's measured prior at comparison time. */
+  readonly parentPrior: number
+  /** The child's matured prior at comparison time. */
+  readonly childPrior: number
+}
+```
+
 <!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
 
 <a id="cordis-surface"></a>
@@ -173,7 +337,115 @@ ancestry(name: SignatureId | string, version: string): PromptDef[]
 resolve(name: SignatureId | string, version?: string): PromptDef | undefined
 ```
 
-Source: [`packages/prompt/prompt-catalog/src/index.ts:60`](../../packages/prompt/prompt-catalog/src/index.ts)
+Source: [`packages/prompt/prompt-catalog/src/index.ts:57`](../../packages/prompt/prompt-catalog/src/index.ts)
+
+<a id="ctxpromptmetrics--promptmetricregistry"></a>
+
+### `ctx.promptMetrics` — `PromptMetricRegistry`
+
+Registry of named prompt metrics. Duplicate names throw; lookups resolve the live registrations in registration order.
+
+```ts cordis-catalog
+/**
+ * Register one metric. A duplicate name throws.
+ * @param spec - the named metric to register.
+ * @returns the exact Cordis effect disposer.
+ */
+register(spec: MetricSpec): () => void
+
+/**
+ * Every registered metric, detached, in registration order.
+ * @returns a fresh array over the registered specs.
+ */
+metrics(): MetricSpec[]
+
+/**
+ * Resolve one metric by name.
+ * @param name - metric name to resolve.
+ * @returns the matching spec, or `undefined` when unknown.
+ */
+resolve(name: MetricName | string): MetricSpec | undefined
+```
+
+Source: [`packages/prompt/prompt-metric/src/registry.ts:32`](../../packages/prompt/prompt-metric/src/registry.ts)
+
+<a id="ctxpromptoptimizer--promptoptimizer"></a>
+
+### `ctx.promptOptimizer` — `PromptOptimizer`
+
+The optimizer engine. Evolution is one auxiliary model call per child: guidance resolves from the staged meta signatures (built-in fallback when uncatalogued), the child registers as a new catalogue version with a `parentVersion` edge, and the contending frontier refuses to grow past its cap.
+
+```ts cordis-catalog
+/**
+ * Evolve one signature's variant into a registered catalogue child. The
+ * parent resolves from the catalogue (the configured version or the latest
+ * registration), the mutation call streams through the configured route,
+ * and the parsed child registers with a `parentVersion` edge. Provider
+ * errors propagate; an empty child text fails loudly; a frontier at
+ * capacity refuses to grow.
+ * @param request - signature, failure feedback, and optional mode/version.
+ * @returns the registered child, its parent, and the rewriter's rationale.
+ */
+async evolve(request: EvolveRequest): Promise<EvolveResult>
+
+/**
+ * Fold one measured child-vs-parent improvement back into the meta
+ * variant's evidence — the self-referential reward: the rewriter is scored
+ * by how much its rewrite improved the prompt. The delta clamps to
+ * `±rewardClamp` and maps onto [0, 1]; the task identity pairs the meta
+ * variant with the child it authored.
+ * @param request - meta signature and version, child, and both priors.
+ * @returns the clamped delta and folded score, or `undefined` when no
+ * selection service is composed to receive the fold.
+ */
+foldRewriterReward(request: RewriterRewardRequest): { delta: number; score: number } | undefined
+```
+
+Source: [`packages/prompt/prompt-optimizer/src/index.ts:283`](../../packages/prompt/prompt-optimizer/src/index.ts)
+
+<a id="ctxpromptselection--promptselection"></a>
+
+### `ctx.promptSelection` — `PromptSelection`
+
+The selection service. Evidence folds through PromptSelection.record, serving resolves through PromptSelection.select; both are pure functions of the recorded samples and the validated policy, so equal evidence always selects the equal variant.
+
+```ts cordis-catalog
+/**
+ * Fold one scored sample into its variant's evidence. The variant must
+ * exist in the catalogue, the score must lie in [0, 1], and the task
+ * identity must be valid — a malformed sample throws rather than
+ * corrupting the priors it would feed.
+ * @param sample - the scored sample attributed to the served variant.
+ * @returns whether the sample's task landed in the held-out slice.
+ */
+record(sample: EvidenceSample): { heldOut: boolean }
+
+/**
+ * Resolve the variant one signature serves under the recorded evidence.
+ * The first-registered variant is the baseline; a challenger displaces it
+ * only through the duel, margin, or re-exploration rules, and a signature
+ * without catalogue variants yields `undefined` so the consumer fails
+ * closed. When a session is supplied, a change of served variant appends a
+ * `prompt-selection/flip` event before the new variant takes effect.
+ * @param signature - signature to resolve.
+ * @param session - optional session receiving flip records.
+ * @returns the served variant, its baseline, and the reason; `undefined`
+ * when the catalogue holds no variant for the signature.
+ */
+select(signature: SignatureId | string, session?: Session): SelectionDecision | undefined
+
+/**
+ * The recorded evidence of one signature's variants.
+ * @param signature - signature to summarize.
+ * @returns per-variant summaries in first-record order, or `undefined`
+ * without recorded samples.
+ */
+evidenceFor(signature: SignatureId | string): VariantEvidence[] | undefined
+```
+
+Types: [Session](session.md)
+
+Source: [`packages/prompt/prompt-selection/src/index.ts:53`](../../packages/prompt/prompt-selection/src/index.ts)
 
 <a id="ctxsystemprompt--systemprompt"></a>
 
@@ -260,6 +532,26 @@ Emitted when any catalogue registration is added or withdrawn.
 ```
 
 Source: [`packages/prompt/prompt-catalog/src/index.ts:23`](../../packages/prompt/prompt-catalog/src/index.ts)
+
+<a id="prompt-metric-events"></a>
+
+### `prompt-metric/*` events
+
+<a id="prompt-metricchange--emit"></a>
+
+#### `prompt-metric/change` — emit
+
+Emitted when any metric registration is added or withdrawn.
+
+```ts cordis-catalog
+/**
+ * Emitted when any metric registration is added or withdrawn.
+ * @mode emit
+ */
+'prompt-metric/change'(): void
+```
+
+Source: [`packages/prompt/prompt-metric/src/registry.ts:24`](../../packages/prompt/prompt-metric/src/registry.ts)
 
 <a id="system-prompt-events"></a>
 

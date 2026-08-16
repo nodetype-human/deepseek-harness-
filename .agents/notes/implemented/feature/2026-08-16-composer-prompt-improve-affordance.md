@@ -2,7 +2,7 @@
 
 Status: implemented
 
-English
+English | [中文](2026-08-16-composer-prompt-improve-affordance.zh.md)
 
 ## Problem
 

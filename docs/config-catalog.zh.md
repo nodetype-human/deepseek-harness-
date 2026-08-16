@@ -1426,6 +1426,36 @@ export interface Config {
 
 来源：[`packages/prompt/prompt-catalog-section/src/index.ts:16`](../packages/prompt/prompt-catalog-section/src/index.ts)
 
+<a id="deepseek-aidsh-prompt-optimizer"></a>
+
+## `@deepseek-ai/dsh-prompt-optimizer`
+
+需要：`llm` · `promptCatalog`
+
+```ts config-catalog
+/** Deployment policy for the prompt optimizer. */
+export interface PromptOptimizerConfig {
+  /** Registered provider route for the mutation call. */
+  readonly provider: string
+  /** Model id for the mutation call. */
+  readonly model: string
+  /** End-to-end auxiliary request deadline in milliseconds. */
+  readonly timeoutMs?: number
+  /** Auxiliary generation output-token cap. */
+  readonly maxOutputTokens?: number
+  /** Catalogue signature supplying incremental mutation guidance. */
+  readonly rewriteSignature?: string
+  /** Catalogue signature supplying structural mutation guidance. */
+  readonly restructureSignature?: string
+  /** Most contending variants one signature's frontier holds at once. */
+  readonly frontierCap?: number
+  /** Absolute bound applied to a child-vs-parent prior delta before folding. */
+  readonly rewardClamp?: number
+}
+```
+
+来源：[`packages/prompt/prompt-optimizer/src/index.ts:69`](../packages/prompt/prompt-optimizer/src/index.ts)
+
 <a id="deepseek-aidsh-prompt-selection"></a>
 
 ## `@deepseek-ai/dsh-prompt-selection`

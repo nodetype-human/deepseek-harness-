@@ -8,7 +8,7 @@ The chip reads the draft and machine phase from the InputZone owner share and wr
 
 ## Model Experience
 
-The browser half registers one slot entry and issues no model requests of its own; each click triggers one auxiliary provider request on the host through the `promptImprove` Remote (see that package's Model Experience).
+Indirectly, through the host's `promptImprove` Remote: the browser half registers one slot entry and issues no model requests of its own; each click triggers one auxiliary provider request there (see that package's Model Experience).
 
 #### KV Cache effect
 

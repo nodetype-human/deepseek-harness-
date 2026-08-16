@@ -1038,6 +1038,85 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'promptMetrics',
+    summary: 'Registry of named prompt metrics.',
+    description: 'Registry of named prompt metrics. Duplicate names throw; lookups resolve the live registrations in registration order.',
+    methods: [
+      {
+        signature: 'register(spec: MetricSpec): () => void',
+        description: 'Register one metric. A duplicate name throws.',
+        parameters: [{ name: 'spec', description: 'the named metric to register.' }],
+        returns: 'the exact Cordis effect disposer.',
+      },
+      {
+        signature: 'metrics(): MetricSpec[]',
+        description: 'Every registered metric, detached, in registration order.',
+        parameters: [],
+        returns: 'a fresh array over the registered specs.',
+      },
+      {
+        signature: 'resolve(name: MetricName | string): MetricSpec | undefined',
+        description: 'Resolve one metric by name.',
+        parameters: [{ name: 'name', description: 'metric name to resolve.' }],
+        returns: 'the matching spec, or `undefined` when unknown.',
+      },
+    ],
+  },
+  {
+    key: 'promptOptimizer',
+    summary: 'The optimizer engine.',
+    description: 'The optimizer engine. Evolution is one auxiliary model call per child: guidance resolves from the staged meta signatures (built-in fallback when uncatalogued), the child registers as a new catalogue version with a `parentVersion` edge, and the contending frontier refuses to grow past its cap.',
+    methods: [
+      {
+        signature: 'readonly config: ResolvedPromptOptimizerConfig',
+        description: 'Validated immutable optimizer policy.',
+        parameters: [],
+      },
+      {
+        signature: 'async evolve(request: EvolveRequest): Promise<EvolveResult>',
+        description: 'Evolve one signature\'s variant into a registered catalogue child. The parent resolves from the catalogue (the configured version or the latest registration), the mutation call streams through the configured route, and the parsed child registers with a `parentVersion` edge. Provider errors propagate; an empty child text fails loudly; a frontier at capacity refuses to grow.',
+        parameters: [{ name: 'request', description: 'signature, failure feedback, and optional mode/version.' }],
+        returns: 'the registered child, its parent, and the rewriter\'s rationale.',
+      },
+      {
+        signature: 'foldRewriterReward(request: RewriterRewardRequest): { delta: number; score: number } | undefined',
+        description: 'Fold one measured child-vs-parent improvement back into the meta variant\'s evidence — the self-referential reward: the rewriter is scored by how much its rewrite improved the prompt. The delta clamps to `±rewardClamp` and maps onto [0, 1]; the task identity pairs the meta variant with the child it authored.',
+        parameters: [{ name: 'request', description: 'meta signature and version, child, and both priors.' }],
+        returns: 'the clamped delta and folded score, or `undefined` when no selection service is composed to receive the fold.',
+      },
+    ],
+  },
+  {
+    key: 'promptSelection',
+    summary: 'The selection service.',
+    description: 'The selection service. Evidence folds through PromptSelection.record, serving resolves through PromptSelection.select; both are pure functions of the recorded samples and the validated policy, so equal evidence always selects the equal variant.',
+    methods: [
+      {
+        signature: 'readonly spec: SelectionSpec',
+        description: 'Validated immutable selection policy.',
+        parameters: [],
+      },
+      {
+        signature: 'record(sample: EvidenceSample): { heldOut: boolean }',
+        description: 'Fold one scored sample into its variant\'s evidence. The variant must exist in the catalogue, the score must lie in [0, 1], and the task identity must be valid — a malformed sample throws rather than corrupting the priors it would feed.',
+        parameters: [{ name: 'sample', description: 'the scored sample attributed to the served variant.' }],
+        returns: 'whether the sample\'s task landed in the held-out slice.',
+      },
+      {
+        signature: 'select(signature: SignatureId | string, session?: Session): SelectionDecision | undefined',
+        description: 'Resolve the variant one signature serves under the recorded evidence. The first-registered variant is the baseline; a challenger displaces it only through the duel, margin, or re-exploration rules, and a signature without catalogue variants yields `undefined` so the consumer fails closed. When a session is supplied, a change of served variant appends a `prompt-selection/flip` event before the new variant takes effect.',
+        parameters: [{ name: 'signature', description: 'signature to resolve.' }, { name: 'session', description: 'optional session receiving flip records.' }],
+        returns: 'the served variant, its baseline, and the reason; `undefined` when the catalogue holds no variant for the signature.',
+      },
+      {
+        signature: 'evidenceFor(signature: SignatureId | string): VariantEvidence[] | undefined',
+        description: 'The recorded evidence of one signature\'s variants.',
+        parameters: [{ name: 'signature', description: 'signature to summarize.' }],
+        returns: 'per-variant summaries in first-record order, or `undefined` without recorded samples.',
+      },
+    ],
+  },
+  {
     key: 'sandbox',
     summary: 'Abstract process-sandbox service.',
     description: 'Abstract process-sandbox service. confine must return enforcing argv or fail closed at wrap or runner-execution time; silent unconfined passthrough is forbidden. Functional probes arbitrate multi-runner chains and may be skipped for a sole candidate, whose own refusal remains the fail-closed end.',
@@ -2480,6 +2559,14 @@ export const EVENT_API: readonly EventApiEntry[] = [
     parameters: [],
   },
   {
+    name: 'prompt-metric/change',
+    mode: 'emit',
+    signature: '\'prompt-metric/change\'(): void',
+    summary: 'Emitted when any metric registration is added or withdrawn.',
+    description: 'Emitted when any metric registration is added or withdrawn.',
+    parameters: [],
+  },
+  {
     name: 'session-telemetry/record',
     mode: 'waterfall',
     signature: '\'session-telemetry/record\'(record: SessionTelemetryRecord, next: () => SessionTelemetryRecord): SessionTelemetryRecord',
@@ -3116,6 +3203,34 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface EpochHeader {\n    config: LlmCallConfig;\n    adapterDefaults?: LlmCallConfigAdapterDefaults;\n    system?: string;\n    tools?: ToolSchema[];\n}',
   },
   {
+    name: 'EvidenceSample',
+    declaration: 'export interface EvidenceSample {\n    readonly signature: SignatureId;\n    readonly version: string;\n    readonly taskId: TaskId;\n    readonly score: number;\n}',
+  },
+  {
+    name: 'EvolveMode',
+    declaration: 'export type EvolveMode = \'rewrite\' | \'restructure\';',
+  },
+  {
+    name: 'EvolveRequest',
+    declaration: 'export interface EvolveRequest {\n    readonly signature: SignatureId | string;\n    readonly feedback: string;\n    readonly mode?: EvolveMode;\n    readonly version?: string;\n    readonly signal?: AbortSignal;\n    readonly session?: Session;\n}',
+  },
+  {
+    name: 'EvolveResult',
+    declaration: 'export interface EvolveResult {\n    readonly child: PromptDef;\n    readonly parent: PromptDef;\n    readonly rationale: string;\n}',
+  },
+  {
+    name: 'Example',
+    declaration: 'export interface Example {\n    readonly id: ExampleId;\n    readonly signature: SignatureId;\n    readonly taskId: TaskId;\n    readonly inputs: Readonly<Record<string, string>>;\n    readonly expectedOutputs?: Readonly<Record<string, string>>;\n    readonly source: ExampleSource;\n}',
+  },
+  {
+    name: 'ExampleId',
+    declaration: 'export type ExampleId = Branded<\'ExampleId\'>;',
+  },
+  {
+    name: 'ExampleSource',
+    declaration: 'export type ExampleSource = \'authored\' | \'observed\';',
+  },
+  {
     name: 'FieldType',
     declaration: 'export type FieldType = \'text\' | \'list\' | \'json\';',
   },
@@ -3544,6 +3659,22 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface MessageSourceMap {\n    user: {\n        kind: \'user\';\n    };\n    plugin: {\n        kind: \'plugin\';\n        plugin: string;\n    } & ContextFormed;\n    model: ModelMessageSource;\n    tool: ToolMessageSource;\n}',
   },
   {
+    name: 'MetricName',
+    declaration: 'export type MetricName = Branded<\'MetricName\'>;',
+  },
+  {
+    name: 'MetricSample',
+    declaration: 'export interface MetricSample {\n    readonly signature: PromptSignature;\n    readonly example: Example;\n    readonly prediction: Prediction;\n}',
+  },
+  {
+    name: 'MetricScore',
+    declaration: 'export interface MetricScore {\n    readonly score: number;\n    readonly feedback?: string;\n}',
+  },
+  {
+    name: 'MetricSpec',
+    declaration: 'export interface MetricSpec {\n    readonly name: MetricName;\n    readonly metric: PromptMetric;\n}',
+  },
+  {
     name: 'ModelMessageSource',
     declaration: 'export interface ModelMessageSource extends AssistantProvenance {\n    kind: \'model\';\n}',
   },
@@ -3582,6 +3713,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'PostToolDecision',
     declaration: 'export type PostToolDecision = {\n    kind: \'accept\';\n    content?: ContentBlock[];\n    value?: never;\n    additionalContexts?: UserMessage[];\n} | {\n    kind: \'accept\';\n    value: JsonValue;\n    content?: never;\n    additionalContexts?: UserMessage[];\n} | {\n    kind: \'block\';\n    feedback: ContentBlock[];\n    additionalContexts?: UserMessage[];\n};',
+  },
+  {
+    name: 'Prediction',
+    declaration: 'export interface Prediction {\n    readonly text?: string;\n    readonly fields?: Readonly<Record<string, string>>;\n}',
   },
   {
     name: 'PreparedLlmCall',
@@ -3652,8 +3787,16 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface PromptFamily {\n    readonly name: string;\n    readonly prompts: readonly PromptDef[];\n}',
   },
   {
+    name: 'PromptMetric',
+    declaration: 'export type PromptMetric = (sample: MetricSample) => MetricScore | Promise<MetricScore>;',
+  },
+  {
     name: 'PromptSection',
     declaration: 'export interface PromptSection {\n    readonly name: string;\n    readonly order: number;\n    readonly text: string | ((context: AssembleContext) => string);\n    readonly complete?: boolean;\n}',
+  },
+  {
+    name: 'PromptSignature',
+    declaration: 'export interface PromptSignature {\n    readonly id: SignatureId;\n    readonly name: string;\n    readonly version: string;\n    readonly inputFields: readonly SignatureField[];\n    readonly outputFields: readonly SignatureField[];\n}',
   },
   {
     name: 'ProviderRequestId',
@@ -3716,6 +3859,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface ResolvedNormalRetryPolicy extends ResolvedRetryBackoff {\n    readonly mode: \'normal\';\n    readonly maxRetries: number;\n    readonly retryableCodes: readonly string[];\n}',
   },
   {
+    name: 'ResolvedPromptOptimizerConfig',
+    declaration: 'export interface ResolvedPromptOptimizerConfig {\n    readonly provider: string;\n    readonly model: string;\n    readonly timeoutMs: number;\n    readonly maxOutputTokens: number;\n    readonly rewriteSignature: string;\n    readonly restructureSignature: string;\n    readonly frontierCap: number;\n    readonly rewardClamp: number;\n}',
+  },
+  {
     name: 'ResolvedRetryBackoff',
     declaration: 'export interface ResolvedRetryBackoff {\n    readonly initialDelayMs: number;\n    readonly maxDelayMs: number;\n    readonly jitterRatio: number;\n}',
   },
@@ -3734,6 +3881,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'ResumeAgentOptions',
     declaration: 'export interface ResumeAgentOptions {\n    readonly resumeSessionId: SessionId;\n    readonly agentOptions?: AgentOptions;\n    readonly signal?: AbortSignal;\n    readonly setup?: AgentSetup;\n}',
+  },
+  {
+    name: 'RewriterRewardRequest',
+    declaration: 'export interface RewriterRewardRequest {\n    readonly metaSignature: SignatureId | string;\n    readonly metaVersion: string;\n    readonly child: PromptDef;\n    readonly parentPrior: number;\n    readonly childPrior: number;\n}',
   },
   {
     name: 'RpcError',
@@ -3826,6 +3977,18 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'SearchResultView',
     declaration: 'export type SearchResultView = SearchMatchesResultView | SearchPathsResultView;',
+  },
+  {
+    name: 'SelectionDecision',
+    declaration: 'export interface SelectionDecision {\n    readonly served: PromptDef;\n    readonly baseline: PromptDef;\n    readonly reason: SelectionReason;\n}',
+  },
+  {
+    name: 'SelectionReason',
+    declaration: 'export type SelectionReason = \'baseline\' | \'exploit\' | \'duel\' | \'re-explore\';',
+  },
+  {
+    name: 'SelectionSpec',
+    declaration: 'export interface SelectionSpec {\n    readonly minSamples: number;\n    readonly explorationC: number;\n    readonly selectionMargin: number;\n    readonly minPairs: number;\n    readonly heldOutDivisor: number;\n}',
   },
   {
     name: 'ServerResponse',
@@ -4360,6 +4523,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type TableValueOf<S extends DomainSpec, N extends keyof S[\'tables\']> = S[\'tables\'][N] extends DomainTableSpec<string, infer V> ? V : never;',
   },
   {
+    name: 'TaskId',
+    declaration: 'export type TaskId = Branded<\'TaskId\'>;',
+  },
+  {
     name: 'TerminalBackend',
     declaration: 'export interface TerminalBackend {\n    readonly type: string;\n    spawn(spec: TerminalBackendSpawnSpec): Promise<TerminalBackendSession>;\n}',
   },
@@ -4646,6 +4813,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'UserQuestionProvider',
     declaration: 'export interface UserQuestionProvider {\n    ask(request: AskUserQuestionRequest): Promise<AskUserQuestionAnswer>;\n}',
+  },
+  {
+    name: 'VariantEvidence',
+    declaration: 'export interface VariantEvidence {\n    readonly version: string;\n    readonly count: number;\n    readonly heldOutCount: number;\n    readonly prior?: number;\n}',
   },
   {
     name: 'WebBootEntry',

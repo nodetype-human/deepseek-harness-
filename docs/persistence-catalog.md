@@ -566,7 +566,7 @@ Source: [`packages/planning/planner-llm/src/index.ts:178`](../packages/planning/
 'prompt-optimizer/request': PromptOptimizerRequestEventData
 ```
 
-Source: [`packages/prompt/prompt-optimizer/src/index.ts:182`](../packages/prompt/prompt-optimizer/src/index.ts)
+Source: [`packages/prompt/prompt-optimizer/src/index.ts:181`](../packages/prompt/prompt-optimizer/src/index.ts)
 
 ### `prompt-selection/*`
 
