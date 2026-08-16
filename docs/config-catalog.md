@@ -1372,6 +1372,112 @@ export interface PlanModeConfig {
 
 Source: [`packages/plan/plan-mode/src/index.ts:70`](../packages/plan/plan-mode/src/index.ts)
 
+<a id="deepseek-aidsh-planner-llm"></a>
+
+## `@deepseek-ai/dsh-planner-llm`
+
+Requires: `llm`
+
+```ts config-catalog
+/** Required deployment policy for the LLM planner. */
+export interface PlannerLlmConfig {
+  /** Registered provider route for the decomposition call. */
+  readonly provider: string
+  /** Model id for the decomposition call. */
+  readonly model: string
+  /** End-to-end auxiliary request deadline in milliseconds. */
+  readonly timeoutMs?: number
+  /** Auxiliary generation output-token cap. */
+  readonly maxOutputTokens?: number
+  /** Catalogue signature supplying the decomposition guidance. */
+  readonly signature?: string
+  /** Exact guidance variant; absent serves the catalogue's latest. */
+  readonly version?: string
+  /** Adapter-owned reasoning effort for the decomposition call. */
+  readonly reasoningEffort?: string
+}
+```
+
+Source: [`packages/planning/planner-llm/src/index.ts:56`](../packages/planning/planner-llm/src/index.ts)
+
+<a id="deepseek-aidsh-prompt-catalog-section"></a>
+
+## `@deepseek-ai/dsh-prompt-catalog-section`
+
+Requires: `systemPrompt` · `promptCatalog`
+
+```ts config-catalog
+/** Required deployment choice for one catalogue-served prompt section. */
+export interface Config {
+  /** Signature name whose fulfilling text the section serves. */
+  signature: string
+  /** Exact variant version; absent serves the most recently registered variant. */
+  version?: string
+  /** Section order in the assembled prompt; the persona slot by default. */
+  order?: number
+  /** Section registration name; derived from the signature by default. */
+  sectionName?: string
+  /** Treat the resolved text as the complete system prompt. */
+  complete?: boolean
+}
+```
+
+Source: [`packages/prompt/prompt-catalog-section/src/index.ts:16`](../packages/prompt/prompt-catalog-section/src/index.ts)
+
+<a id="deepseek-aidsh-prompt-optimizer"></a>
+
+## `@deepseek-ai/dsh-prompt-optimizer`
+
+Requires: `llm` · `promptCatalog`
+
+```ts config-catalog
+/** Deployment policy for the prompt optimizer. */
+export interface PromptOptimizerConfig {
+  /** Registered provider route for the mutation call. */
+  readonly provider: string
+  /** Model id for the mutation call. */
+  readonly model: string
+  /** End-to-end auxiliary request deadline in milliseconds. */
+  readonly timeoutMs?: number
+  /** Auxiliary generation output-token cap. */
+  readonly maxOutputTokens?: number
+  /** Catalogue signature supplying incremental mutation guidance. */
+  readonly rewriteSignature?: string
+  /** Catalogue signature supplying structural mutation guidance. */
+  readonly restructureSignature?: string
+  /** Most contending variants one signature's frontier holds at once. */
+  readonly frontierCap?: number
+  /** Absolute bound applied to a child-vs-parent prior delta before folding. */
+  readonly rewardClamp?: number
+}
+```
+
+Source: [`packages/prompt/prompt-optimizer/src/index.ts:69`](../packages/prompt/prompt-optimizer/src/index.ts)
+
+<a id="deepseek-aidsh-prompt-selection"></a>
+
+## `@deepseek-ai/dsh-prompt-selection`
+
+Requires: `promptCatalog`
+
+```ts config-catalog
+/** Deployment-tunable selection policy; every field optional with defaults. */
+export interface SelectionConfig {
+  /** Samples a non-baseline variant needs before it may be served. */
+  readonly minSamples?: number
+  /** Exploration weight of the deterministic UCB re-sampling rule. */
+  readonly explorationC?: number
+  /** Prior lead a challenger needs to displace the baseline. */
+  readonly selectionMargin?: number
+  /** Matched-task duels a challenger needs before its paired verdict is trusted. */
+  readonly minPairs?: number
+  /** One task in this many is held out from selection priors. */
+  readonly heldOutDivisor?: number
+}
+```
+
+Source: [`packages/prompt/prompt-selection/src/config.ts:8`](../packages/prompt/prompt-selection/src/config.ts)
+
 <a id="deepseek-aidsh-pwsh-local"></a>
 
 ## `@deepseek-ai/dsh-pwsh-local`
@@ -2499,6 +2605,22 @@ export interface Config {
 
 Source: [`packages/lsp/tool-lsp/src/index.ts:58`](../packages/lsp/tool-lsp/src/index.ts)
 
+<a id="deepseek-aidsh-tool-planner"></a>
+
+## `@deepseek-ai/dsh-tool-planner`
+
+Requires: `tools` · `planner`
+
+```ts config-catalog
+/** Planner tool configuration. */
+export interface Config {
+  /** Optional override of the registered tool name. */
+  toolName?: string
+}
+```
+
+Source: [`packages/planning/tool-planner/src/index.ts:20`](../packages/planning/tool-planner/src/index.ts)
+
 <a id="deepseek-aidsh-tool-pwsh"></a>
 
 ## `@deepseek-ai/dsh-tool-pwsh`
@@ -2647,12 +2769,19 @@ export interface Config {
    * budget belongs to the child runtime or its own deployment.
    */
   maxDepth?: number | 'provider-managed'
+  /**
+   * Presets the model may name in the `preset` argument, restricting the full
+   * roster. Omission accepts any roster preset; the executor validates the
+   * named preset against this list and then the roster, so a disallowed or
+   * unknown id fails the tool call instead of composing the child.
+   */
+  allowedPresets?: string[]
 }
 ```
 
 Depends on: [`AgentOptions`](subsystems/core.md)
 
-Source: [`packages/subagent/tool-subagent/src/index.ts:29`](../packages/subagent/tool-subagent/src/index.ts)
+Source: [`packages/subagent/tool-subagent/src/index.ts:33`](../packages/subagent/tool-subagent/src/index.ts)
 
 <a id="deepseek-aidsh-tool-subagent-report"></a>
 
@@ -3046,6 +3175,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 - `@deepseek-ai/dsh-client-ui-model-selection` ([`packages/client/ui-model-selection/src/index.ts`](../packages/client/ui-model-selection/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-permission-presets` ([`packages/client/ui-permission-presets/src/index.ts`](../packages/client/ui-permission-presets/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-plan` ([`packages/client/ui-plan/src/index.ts`](../packages/client/ui-plan/src/index.ts))
+- `@deepseek-ai/dsh-client-ui-prompt-improve` ([`packages/client/ui-prompt-improve/src/index.ts`](../packages/client/ui-prompt-improve/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-settings` ([`packages/client/ui-settings/src/index.ts`](../packages/client/ui-settings/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-settings-general` ([`packages/client/ui-settings-general/src/index.ts`](../packages/client/ui-settings-general/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-settings-models` ([`packages/client/ui-settings-models/src/index.ts`](../packages/client/ui-settings-models/src/index.ts))
@@ -3071,8 +3201,11 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 - `@deepseek-ai/dsh-host-directory-picker-auto` — requires `webServer` · `loader` ([`packages/host/directory-picker-auto/src/index.ts`](../packages/host/directory-picker-auto/src/index.ts))
 - `@deepseek-ai/dsh-host-directory-picker-native` ([`packages/host/directory-picker-native/src/index.ts`](../packages/host/directory-picker-native/src/index.ts))
 - `@deepseek-ai/dsh-host-plugin-inventory` — requires `loader` ([`packages/host/plugin-inventory/src/index.ts`](../packages/host/plugin-inventory/src/index.ts))
+- `@deepseek-ai/dsh-host-prompt-improve` — requires `llm` · `agentDefaultModel` ([`packages/host/prompt-improve/src/index.ts`](../packages/host/prompt-improve/src/index.ts))
 - `@deepseek-ai/dsh-llm` ([`packages/llm/llm/src/index.ts`](../packages/llm/llm/src/index.ts))
 - `@deepseek-ai/dsh-lsp` ([`packages/lsp/lsp/src/index.ts`](../packages/lsp/lsp/src/index.ts))
+- `@deepseek-ai/dsh-prompt-catalog` ([`packages/prompt/prompt-catalog/src/index.ts`](../packages/prompt/prompt-catalog/src/index.ts))
+- `@deepseek-ai/dsh-prompt-catalog-builtin` — requires `promptCatalog` ([`packages/prompt/prompt-catalog-builtin/src/index.ts`](../packages/prompt/prompt-catalog-builtin/src/index.ts))
 - `@deepseek-ai/dsh-schedule` — requires `agents` · `sessions` · `tools` · `sessionPersistence` ([`packages/schedule/schedule/src/index.ts`](../packages/schedule/schedule/src/index.ts))
 - `@deepseek-ai/dsh-session` ([`packages/core/session/src/index.ts`](../packages/core/session/src/index.ts))
 - `@deepseek-ai/dsh-session-checkpoint-policy` — requires `llm` · `sessionPersistence` · `sessions` · `tools` ([`packages/session/session-checkpoint-policy/src/index.ts`](../packages/session/session-checkpoint-policy/src/index.ts))
@@ -3102,6 +3235,7 @@ Abstract service classes — a deployment loads a concrete implementation packag
 - `@deepseek-ai/dsh-fs` — abstract `FileSystem` ([`packages/fs/fs/src/index.ts`](../packages/fs/fs/src/index.ts))
 - `@deepseek-ai/dsh-host-directory-picker` — abstract `DirectoryPicker` ([`packages/host/directory-picker/src/index.ts`](../packages/host/directory-picker/src/index.ts))
 - `@deepseek-ai/dsh-jobs` — abstract `JobRegistry` ([`packages/jobs/jobs/src/index.ts`](../packages/jobs/jobs/src/index.ts))
+- `@deepseek-ai/dsh-planning` — abstract `PlannerEngine` ([`packages/planning/planning/src/index.ts`](../packages/planning/planning/src/index.ts))
 - `@deepseek-ai/dsh-sandbox` — abstract `SandboxProvider` ([`packages/sandbox/sandbox/src/index.ts`](../packages/sandbox/sandbox/src/index.ts))
 - `@deepseek-ai/dsh-session-persistence` — abstract `SessionPersistence` ([`packages/session/session-persistence/src/index.ts`](../packages/session/session-persistence/src/index.ts))
 - `@deepseek-ai/dsh-session-query` — abstract `SessionQueryEngine` ([`packages/session-query/session-query/src/index.ts`](../packages/session-query/session-query/src/index.ts))
@@ -3137,6 +3271,9 @@ Imported as libraries by other packages; a `cordis.yml` cannot load them.
 - `@deepseek-ai/dsh-loader-smoke` ([`packages/test-support/loader-smoke/src/index.ts`](../packages/test-support/loader-smoke/src/index.ts))
 - `@deepseek-ai/dsh-native-command` ([`packages/util/native-command/src/index.ts`](../packages/util/native-command/src/index.ts))
 - `@deepseek-ai/dsh-output-retention` ([`packages/util/output-retention/src/index.ts`](../packages/util/output-retention/src/index.ts))
+- `@deepseek-ai/dsh-prompt-example` ([`packages/prompt/prompt-example/src/index.ts`](../packages/prompt/prompt-example/src/index.ts))
+- `@deepseek-ai/dsh-prompt-metric` ([`packages/prompt/prompt-metric/src/index.ts`](../packages/prompt/prompt-metric/src/index.ts))
+- `@deepseek-ai/dsh-prompt-signature` ([`packages/prompt/prompt-signature/src/index.ts`](../packages/prompt/prompt-signature/src/index.ts))
 - `@deepseek-ai/dsh-sandbox-windows-acl` ([`packages/sandbox/sandbox-windows-acl/src/index.ts`](../packages/sandbox/sandbox-windows-acl/src/index.ts))
 - `@deepseek-ai/dsh-scope` ([`packages/core/scope/src/index.ts`](../packages/core/scope/src/index.ts))
 - `@deepseek-ai/dsh-sdk-client` ([`packages/sdk/client/src/index.ts`](../packages/sdk/client/src/index.ts))

@@ -18,6 +18,10 @@ import { assertSubagentMaxDepth, settleRun } from '@deepseek-ai/dsh-subagent'
 import type { SubagentProvider, SubagentResult, SubagentRun } from '@deepseek-ai/dsh-subagent'
 import type { JobOutcome } from '@deepseek-ai/dsh-jobs'
 import type {} from '@deepseek-ai/dsh-system-prompt'
+// Type-only: make `ctx.get('agentPresets')` resolve to the preset roster when
+// composed — the `preset` argument validates against it opportunistically (the
+// documented `ctx.get` pattern), never as a hard dep.
+import type {} from '@deepseek-ai/dsh-agent-presets'
 
 export const name = 'tool-subagent'
 export const inject = ['tools', 'subagents', 'systemPrompt']
@@ -76,6 +80,13 @@ export interface Config {
    * budget belongs to the child runtime or its own deployment.
    */
   maxDepth?: number | 'provider-managed'
+  /**
+   * Presets the model may name in the `preset` argument, restricting the full
+   * roster. Omission accepts any roster preset; the executor validates the
+   * named preset against this list and then the roster, so a disallowed or
+   * unknown id fails the tool call instead of composing the child.
+   */
+  allowedPresets?: string[]
 }
 
 export const Config: z<Config> = z.object({
@@ -96,6 +107,8 @@ export const Config: z<Config> = z.object({
     deny: z.array(z.string()).default(undefined as unknown as string[]),
   }).default(undefined as unknown as { allow: string[]; deny: string[] }),
   maxDepth: z.union([z.natural().max(Number.MAX_SAFE_INTEGER), z.const('provider-managed' as const)]).default(3),
+  // Preserve omission: absent means any roster preset may be delegated to.
+  allowedPresets: z.array(z.string()).default(undefined as unknown as string[]),
 })
 
 /** Render text blocks from the canonical JSON block array without trusting arbitrary values. */
@@ -323,6 +336,13 @@ export function apply(ctx: Context, config: Config): void {
               : 'Whether to run as a background job and return its id. Defaults to false; collect with job_output or stop with job_kill.',
           },
         } : {},
+        preset: {
+          type: 'string',
+          description: 'Agent preset to compose the subagent from instead of inheriting this agent\'s composition '
+            + '(tool set and prompt sections). Omit to inherit. Name only presets from the deployment\'s agent '
+            + 'preset roster; an unknown or disallowed name fails the delegation. Requires a child composition '
+            + 'provider — fork-style subagents that inherit this conversation cannot be recomposed.',
+        },
       },
       output: {
         schema: {
@@ -373,6 +393,25 @@ export function apply(ctx: Context, config: Config): void {
           throw new Error('subagent tool requires a calling agent (exec.agent was undefined)')
         }
 
+        if (args.preset !== undefined) {
+          // Guard in the operation that makes the decision: schema wording is
+          // not enforcement — a disallowed or unknown id fails here, before a
+          // child is ever composed.
+          if (config.allowedPresets !== undefined && !config.allowedPresets.includes(args.preset)) {
+            throw new Error(
+              `subagent preset "${args.preset}" is not allowed by this tool instance `
+              + `(allowedPresets: ${config.allowedPresets.join(', ')})`,
+            )
+          }
+          const presets = ctx.get('agentPresets')
+          if (presets === undefined) {
+            throw new Error(`subagent preset "${args.preset}" cannot be resolved: no agent preset roster is composed`)
+          }
+          // Rejects with the available ids when the name is unknown; the
+          // composition mount later rejects an unusable composition.
+          await presets.resolve(args.preset)
+        }
+
         const maxDepth = typeof config.maxDepth === 'number' ? config.maxDepth : undefined
         const request = {
           label: args.description,
@@ -382,6 +421,7 @@ export function apply(ctx: Context, config: Config): void {
           ...config.persona !== undefined ? { persona: config.persona } : {},
           ...config.toolFilter !== undefined ? { toolFilter: config.toolFilter } : {},
           ...maxDepth !== undefined ? { maxDepth } : {},
+          ...args.preset !== undefined ? { agentPreset: args.preset } : {},
         }
 
         const runSpec = resolveDelegationRun(args, { backgroundEnabled, continuable })

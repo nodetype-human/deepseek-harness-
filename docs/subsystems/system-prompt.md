@@ -92,6 +92,89 @@ interface PromptContext {
 
 Generated from source by `scripts/gen-cordis-catalog.ts` (verified fresh by `pnpm run verify-cordis-catalog` in doc-sync; regenerate with `pnpm run gen-cordis-catalog`) — this section is byte-identical in both language sides of the page. Signature blocks use a `ts cordis-catalog` fence and keep the original source JSDoc; dispatch modes are defined in the [primer](../cordis-primer.md#dispatch-modes), and the framework-inherited `ctx` API lives in [cordis-api/inherited.md](../cordis-api/inherited.md).
 
+<a id="ctxpromptcatalog--promptcatalog"></a>
+
+### `ctx.promptCatalog` — `PromptCatalog`
+
+Registry of signature-linked prompts. Every contribution is a Cordis effect that unwinds with its registering fiber; duplicate name+version pairs and duplicate family names throw. Lookups read the composed catalogue in registration order: family prompts first in family order, then standalone defs.
+
+```ts cordis-catalog
+/**
+ * Register one standalone prompt definition outside any family. A duplicate
+ * name+version pair throws.
+ * @param def - the signature-linked prompt to register.
+ * @returns the exact Cordis effect disposer.
+ */
+register(def: PromptDef): () => void
+
+/**
+ * Register one prompt family; every prompt in the family is attributed to
+ * it. A duplicate family name or any duplicate name+version pair throws
+ * without registering the rest.
+ * @param family - the named family to register.
+ * @returns one disposer withdrawing the whole family.
+ */
+registerFamily(family: PromptFamily): () => void
+
+/**
+ * Every registered prompt, detached, in registration order.
+ * @returns a fresh array over the registered definitions.
+ */
+catalog(): PromptDef[]
+
+/**
+ * Every registered family with its prompts, detached, in registration order.
+ * Standalone defs are not part of any family.
+ * @returns a fresh family list.
+ */
+families(): PromptFamily[]
+
+/**
+ * Resolve a prompt by name; when a signature has several variants this
+ * returns the first registered (the baseline).
+ * @param name - signature name to resolve.
+ * @returns the baseline definition, or `undefined` when unknown.
+ */
+byName(name: SignatureId | string): PromptDef | undefined
+
+/**
+ * Every variant of one signature, in registration order — the candidate set
+ * a prompt-optimization loop selects from.
+ * @param name - signature name to collect.
+ * @returns a fresh array of that signature's variants.
+ */
+variants(name: SignatureId | string): PromptDef[]
+
+/**
+ * Resolve one exact variant by name and version.
+ * @param name - signature name to resolve.
+ * @param version - exact version to resolve.
+ * @returns the matching definition, or `undefined` when unknown.
+ */
+variant(name: SignatureId | string, version: string): PromptDef | undefined
+
+/**
+ * The parentage chain of one variant from itself up to its baseline (root
+ * last), following `parentVersion` edges. A variant with no parent yields
+ * just itself; an unknown start yields an empty chain.
+ * @param name - signature name to walk.
+ * @param version - variant version to start from.
+ * @returns the chain, itself first.
+ */
+ancestry(name: SignatureId | string, version: string): PromptDef[]
+
+/**
+ * Resolve one signature's serving variant: the exact version when supplied,
+ * otherwise the most recently registered variant.
+ * @param name - signature name to resolve.
+ * @param version - optional exact version.
+ * @returns the resolved definition, or `undefined` when unknown.
+ */
+resolve(name: SignatureId | string, version?: string): PromptDef | undefined
+```
+
+Source: [`packages/prompt/prompt-catalog/src/index.ts:60`](../../packages/prompt/prompt-catalog/src/index.ts)
+
 <a id="ctxsystemprompt--systemprompt"></a>
 
 ### `ctx.systemPrompt` — `SystemPrompt`
@@ -157,6 +240,26 @@ async assemble(context: AssembleContext = {}): Promise<PromptAssembly>
 ```
 
 Source: [`packages/core/system-prompt/src/index.ts:338`](../../packages/core/system-prompt/src/index.ts)
+
+<a id="prompt-catalog-events"></a>
+
+### `prompt-catalog/*` events
+
+<a id="prompt-catalogchange--emit"></a>
+
+#### `prompt-catalog/change` — emit
+
+Emitted when any catalogue registration is added or withdrawn.
+
+```ts cordis-catalog
+/**
+ * Emitted when any catalogue registration is added or withdrawn.
+ * @mode emit
+ */
+'prompt-catalog/change'(): void
+```
+
+Source: [`packages/prompt/prompt-catalog/src/index.ts:23`](../../packages/prompt/prompt-catalog/src/index.ts)
 
 <a id="system-prompt-events"></a>
 

@@ -2,5 +2,5 @@
 # side as of the last confirmed-consistent state. Both languages carry equal authority;
 # after editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-08-10-child-agents-join-their-parent-preset.md
-2026-08-10-child-agents-join-their-parent-preset.md: 5a3d0d1c5e2b492b10a0274204c10e244c37196f
-2026-08-10-child-agents-join-their-parent-preset.zh.md: 2540b4a9d38c503f14b4f526f4d3902b0d387ec2
+2026-08-10-child-agents-join-their-parent-preset.md: e9b93633ab8e95451d1ea07346439277fac44287
+2026-08-10-child-agents-join-their-parent-preset.zh.md: dd06c432996cbe0af60ab6e68370be6c92cf0bcb

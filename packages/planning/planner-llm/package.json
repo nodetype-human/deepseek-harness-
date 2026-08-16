@@ -1,0 +1,61 @@
+{
+  "name": "@deepseek-ai/dsh-planner-llm",
+  "description": "LLM-backed planner engine: decomposes an objective into a validated work graph through one auxiliary model call",
+  "version": "0.1.0-rc.5",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/deepseek-ai/deepseek-harness.git",
+    "directory": "packages/planning/planner-llm"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./invariant": {
+      "types": "./lib/types/invariant.d.ts",
+      "default": "./lib/invariant.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": ["lib/index.js", "lib/invariant.js", "lib/types/**/*.d.ts"],
+  "license": "MIT",
+  "peerDependencies": {
+    "@deepseek-ai/dsh-invariants": "workspace:^",
+    "@deepseek-ai/dsh-llm": "workspace:^",
+    "@deepseek-ai/dsh-planning": "workspace:^",
+    "@deepseek-ai/dsh-prompt-catalog": "workspace:^",
+    "@deepseek-ai/dsh-prompt-example": "workspace:^",
+    "@deepseek-ai/dsh-prompt-metric": "workspace:^",
+    "@deepseek-ai/dsh-prompt-selection": "workspace:^",
+    "@deepseek-ai/dsh-prompt-signature": "workspace:^",
+    "@deepseek-ai/dsh-session": "workspace:^",
+    "@deepseek-ai/dsh-timeout": "workspace:^",
+    "@deepseek-ai/cordis": "workspace:^"
+  },
+  "dependencies": {
+    "@deepseek-ai/schemastery": "workspace:^"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis-plugin-include": "workspace:^",
+    "@deepseek-ai/cordis-plugin-loader": "workspace:^",
+    "@deepseek-ai/dsh-invariants": "workspace:^",
+    "@deepseek-ai/dsh-llm": "workspace:^",
+    "@deepseek-ai/dsh-planning": "workspace:^",
+    "@deepseek-ai/dsh-prompt-catalog": "workspace:^",
+    "@deepseek-ai/dsh-prompt-catalog-builtin": "workspace:^",
+    "@deepseek-ai/dsh-prompt-example": "workspace:^",
+    "@deepseek-ai/dsh-prompt-metric": "workspace:^",
+    "@deepseek-ai/dsh-prompt-selection": "workspace:^",
+    "@deepseek-ai/dsh-prompt-signature": "workspace:^",
+    "@deepseek-ai/dsh-session": "workspace:^",
+    "@deepseek-ai/dsh-timeout": "workspace:^",
+    "@deepseek-ai/cordis": "workspace:^"
+  }
+}

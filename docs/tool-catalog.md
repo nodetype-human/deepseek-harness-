@@ -37,6 +37,7 @@ This table connects model-visible tool names to the plugin package and service s
 | `@deepseek-ai/dsh-tool-subagent-report` | `report` | `ctx.subagents`, `ctx.systemPrompt`, `a live continuable in-process child Agent` | `tool/call`, `tool/result`, `a user-role message in the direct parent session` | - | Registered per continuable in-process child rather than globally, so this schema is visible only inside such a child and survives its global `toolFilter`. The same contribution installs the child-scoped `tool:report` prompt section, which this catalog does not render. The parent-facing `send_message` tool is installed independently. |
 | `@deepseek-ai/dsh-tool-jobs` | `job_kill`, `job_list`, `job_output` | `ctx.tools`, `ctx.jobs`, `ctx.systemPrompt` | `tool/call`, `tool/result`, `user/message via agent.inject() for background completion notices` | - | The kind-agnostic background-job controller: background bash commands, PTY sends, and subagents are read, listed, and killed through the same three tools. Loading the plugin attaches the controller that arms producers' `ctx.jobs.start()`. |
 | `@deepseek-ai/dsh-tool-todo` | `todo_write` | `ctx.tools`, `owning Agent session` | `tool/call`, `todo/write`, `tool/result` | - | todo_write is session-owned state; UIs render the latest todo/write event as a checklist. `allowParallelInProgress` is required with no default, so the catalog states its choice: `true`, whose description invites several `in_progress` items. A deployment choosing `false` receives the same tool with a description asking for exactly one active task. |
+| `@deepseek-ai/dsh-tool-planner` | `consult_planner` | `ctx.tools`, `ctx.planner` | `tool/call`, `tool/result`, `planner/request when the calling agent supplies its session` | - | consult_planner delegates to the composed planner engine; the catalog boots the LLM provider with a placeholder route, which the schema harvest never calls. |
 | `@deepseek-ai/dsh-tool-workflow` | `workflow` | `ctx.tools`, `ctx.workflowEngine`, `ctx.systemPrompt`, `a calling Agent (exec.agent parents the script children)` | `tool/call`, `tool/result` | - | - |
 | `@deepseek-ai/dsh-tool-web` | `web_fetch`, `web_search` | `ctx.tools`, `ctx.web`, `ctx.systemPrompt` | `tool/call`, `tool/result` | - | web_search and web_fetch keep provider selection behind ctx.web so model-visible schemas stay stable across backend swaps. |
 
@@ -1491,6 +1492,10 @@ Delegate a self-contained task to a subagent (a separate agent that works in its
     "run_in_background": {
       "type": "boolean",
       "description": "Whether to run as a background job and return its id. Defaults to false; collect with job_output or stop with job_kill."
+    },
+    "preset": {
+      "type": "string",
+      "description": "Agent preset to compose the subagent from instead of inheriting this agent's composition (tool set and prompt sections). Omit to inherit. Name only presets from the deployment's agent preset roster; an unknown or disallowed name fails the delegation. Requires a child composition provider — fork-style subagents that inherit this conversation cannot be recomposed."
     }
   },
   "required": [
@@ -1728,6 +1733,40 @@ Record and update a structured task list for the current work. Send the ENTIRE l
 Source: [`packages/todo/tool-todo/src/index.ts`](../packages/todo/tool-todo/src/index.ts)
 
 todo_write is session-owned state; UIs render the latest todo/write event as a checklist. `allowParallelInProgress` is required with no default, so the catalog states its choice: `true`, whose description invites several `in_progress` items. A deployment choosing `false` receives the same tool with a description asking for exactly one active task.
+
+<a id="deepseek-aidsh-tool-planner"></a>
+
+## `@deepseek-ai/dsh-tool-planner`
+
+### `consult_planner`
+
+Consult the planner agent to decompose a large objective into work units before executing it. The planner runs an isolated model call and returns a terse plan: one line per unit with what it does, the units it builds on, the files it writes, and its completion criteria. Use it for substantial multi-part tasks; for a small or atomic task, do the work directly instead.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "objective": {
+      "type": "string",
+      "description": "The objective to decompose, stated as one concrete outcome."
+    },
+    "successCriteria": {
+      "type": "array",
+      "description": "Optional success criteria for the whole objective; the planner splits or refines them per unit.",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "objective"
+  ]
+}
+```
+
+Source: [`packages/planning/tool-planner/src/index.ts`](../packages/planning/tool-planner/src/index.ts)
+
+consult_planner delegates to the composed planner engine; the catalog boots the LLM provider with a placeholder route, which the schema harvest never calls.
 
 <a id="deepseek-aidsh-tool-workflow"></a>
 

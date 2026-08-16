@@ -94,6 +94,11 @@
     - id: plugin-inventory
       name: '@deepseek-ai/dsh-host-plugin-inventory'
 
+    # Prompt-improve Remote: rewrites a composer draft into an optimized
+    # structured XML prompt over the default model (served to the composer chip).
+    - id: prompt-improve
+      name: '@deepseek-ai/dsh-host-prompt-improve'
+
     # The API gateway: the transport-agnostic dispatch face every client shape
     # shares. The base layer's agent-default-model service owns the default model.
     - id: api-gateway
@@ -249,6 +254,11 @@
     # Model selection: the /model popupSelect + composer seat over session.models.
     - id: ui-model-selection
       name: '@deepseek-ai/dsh-client-ui-model-selection'
+
+    # Prompt improvement: an optional "Improve" chip in the composer tool row
+    # (before the send button) over the promptImprove Remote.
+    - id: ui-prompt-improve
+      name: '@deepseek-ai/dsh-client-ui-prompt-improve'
 
     - id: ui-permission
       name: '@deepseek-ai/dsh-client-ui-permission-presets'

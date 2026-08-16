@@ -194,9 +194,19 @@ describe('dsh-subagent-fork-in-process', () => {
     await run.dispose()
   })
 
-  it('advertises every start-time capability (depthLimit, outputSchema, toolFilter, persona)', async () => {
+  it('advertises every start-time capability except agentPreset (a forked history cannot be recomposed)', async () => {
     const { ctx } = await setup([])
-    expect(ctx.subagents.getProvider('fork')!.capabilities).toEqual({ outputSchema: true, depthLimit: true, toolFilter: true, persona: true })
+    expect(ctx.subagents.getProvider('fork')!.capabilities).toEqual({ outputSchema: true, depthLimit: true, toolFilter: true, persona: true, agentPreset: false })
+  })
+
+  it('rejects a fork under an explicit preset before running (fail-loud capability rule)', async () => {
+    const { ctx, parent } = await setup([])
+
+    const sessionsBefore = ctx.sessions.list().length
+    await expect(start(ctx, 'fork', { prompt: [{ type: 'text', text: 'child q' }], parent, agentPreset: 'standard' }))
+      .rejects.toThrow('subagent provider "fork" does not support the "agentPreset" capability')
+    // The rejection happened at the service boundary, before any child existed.
+    expect(ctx.sessions.list().length).toBe(sessionsBefore)
   })
 
   it('unregisters the provider when its fiber is disposed (HMR safety)', async () => {

@@ -88,27 +88,30 @@ export function resolveChildAgentOptions(
  * survive persistence, the seed boundary that separates inherited parent
  * history from child work, and the composition the child runs under.
  *
- * The preset is read from the parent's LIVE scope chain rather than from its
- * header, because a parent that switched preset while blank runs on the newer
- * composition and its header still names the older one. Recording it is what
- * makes a child's history reconstructable: without it a cold read of the child
- * resolves the deployment default and rebuilds turns under a tool set the
- * child never had.
+ * Without an explicit selection the preset is read from the parent's LIVE
+ * scope chain rather than from its header, because a parent that switched
+ * preset while blank runs on the newer composition and its header still names
+ * the older one. Recording it is what makes a child's history
+ * reconstructable: without it a cold read of the child resolves the
+ * deployment default and rebuilds turns under a tool set the child never had.
  * @param parent - the delegating parent agent.
  * @param childDepth - the resolved delegation depth to persist.
  * @param lineageSeedLength - how many leading events came from the parent's log.
+ * @param agentPreset - the delegation's explicitly requested child preset;
+ *   absent, the parent's live composition applies.
  * @returns the `meta` for `ctx.agents.create()`.
  */
 export function childSessionMeta(
   parent: Agent,
   childDepth: number,
   lineageSeedLength: number,
+  agentPreset?: string,
 ): NonNullable<CreateAgentOptions['meta']> {
   const parentHeader = parent.session.header
-  const agentPreset = parent.ctx.get('agentPresets')?.composedPreset(parent.ctx)
+  const resolvedPreset = agentPreset ?? parent.ctx.get('agentPresets')?.composedPreset(parent.ctx)
   return {
     ...parentHeader.cwd !== undefined ? { cwd: parentHeader.cwd } : {},
-    ...agentPreset === undefined ? {} : { agentPreset },
+    ...resolvedPreset === undefined ? {} : { agentPreset: resolvedPreset },
     parentSession: parentHeader.id,
     // Navigation classification only; the descriptor remains the authority
     // for mode and continuation capability.
@@ -125,6 +128,11 @@ export interface ChildComposition {
   readonly persona?: string | undefined
   /** Per-child tool scoping. */
   readonly toolFilter?: ToolRestriction | undefined
+  /**
+   * Named preset the child mounts from the roster instead of joining its
+   * parent's live composition. Absent preserves inheritance.
+   */
+  readonly agentPreset?: string | undefined
 }
 
 /**
@@ -139,11 +147,12 @@ export const SUBAGENT_DELEGATION_CONTEXT
     + 'limitation in your reply so the delegating agent can handle it.'
 
 /**
- * Compose one child inside its creation window: join its parent's preset,
- * register the fixed delegation-scope statement, then apply the child's own
- * shadowing persona section and tool restriction, all owned by the child's
- * scope and therefore invisible to its parent and siblings. Creation and cold
- * resume both pass through here.
+ * Compose one child inside its creation window: join its parent's preset (or
+ * mount the one the delegation explicitly named), register the fixed
+ * delegation-scope statement, then apply the child's own shadowing persona
+ * section and tool restriction, all owned by the child's scope and therefore
+ * invisible to its parent and siblings. Creation and cold resume both pass
+ * through here.
  *
  * The join comes first and the child's own registrations second, which is the
  * order the layering already implies — the nearest scope wins a name, and a
@@ -156,16 +165,35 @@ export const SUBAGENT_DELEGATION_CONTEXT
  * no preset sees an empty tool registry and none of its parent's prompt
  * sections. Taking the parent as a parameter is what makes that omission
  * unrepresentable at the call sites.
+ *
+ * An explicit {@link ChildComposition.agentPreset} takes the async `mount`
+ * path (the roster's standing generation of that preset, with its own mount
+ * validation); absent it, `composeFrom` keeps the synchronous no-failure join
+ * to the parent's exact generation. Mounting into an already-joined scope is
+ * the same double-bind the roster rejects, so the branches are exclusive.
  * @param childCtx - the child agent's scoped creation context.
  * @param parent - the delegating parent whose composition the child joins.
- * @param composition - the per-child persona and tool filter to install.
+ * @param composition - the per-child persona, tool filter, and explicit preset.
+ * @throws when an explicit preset is named but the deployment has no preset
+ *   roster, or the named preset fails its mount validation.
  */
-export function applyChildComposition(
+export async function applyChildComposition(
   childCtx: Context,
   parent: Agent,
   composition: ChildComposition,
-): void {
-  childCtx.get('agentPresets')?.composeFrom(childCtx, parent.ctx)
+): Promise<void> {
+  if (composition.agentPreset !== undefined) {
+    const presets = childCtx.get('agentPresets')
+    if (presets === undefined) {
+      throw new Error(
+        `subagent child cannot compose from preset "${composition.agentPreset}": `
+        + 'this deployment has no agent preset roster',
+      )
+    }
+    await presets.mount(childCtx, composition.agentPreset)
+  } else {
+    childCtx.get('agentPresets')?.composeFrom(childCtx, parent.ctx)
+  }
   // Order 120: after the sandbox:policy (110) and approval:policy (115) sentences.
   childCtx.systemPrompt.context({ name: 'subagent:delegation', order: 120, text: SUBAGENT_DELEGATION_CONTEXT })
   if (composition.persona !== undefined) {

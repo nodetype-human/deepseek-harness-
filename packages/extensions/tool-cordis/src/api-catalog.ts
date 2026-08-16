@@ -964,6 +964,80 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'planner',
+    summary: 'Abstract planner engine.',
+    description: 'Abstract planner engine. Implementations decompose an objective into a correct-by-birth work graph — never an empty or half-built plan: a degraded or unparseable decomposition collapses to the conservative single unit and reports the fallback, and an engine failure rejects.',
+    methods: [
+      {
+        signature: 'abstract proposePlan(request: PlanProposalRequest): Promise<PlanProposalResult>',
+        description: 'Propose a decomposition for one objective.',
+        parameters: [{ name: 'request', description: 'the objective, optional cancellation, and optional session recording the provider\'s auxiliary model requests.' }],
+        returns: 'the accepted plan and whether it fell back to one unit.',
+      },
+    ],
+  },
+  {
+    key: 'promptCatalog',
+    summary: 'Registry of signature-linked prompts.',
+    description: 'Registry of signature-linked prompts. Every contribution is a Cordis effect that unwinds with its registering fiber; duplicate name+version pairs and duplicate family names throw. Lookups read the composed catalogue in registration order: family prompts first in family order, then standalone defs.',
+    methods: [
+      {
+        signature: 'register(def: PromptDef): () => void',
+        description: 'Register one standalone prompt definition outside any family. A duplicate name+version pair throws.',
+        parameters: [{ name: 'def', description: 'the signature-linked prompt to register.' }],
+        returns: 'the exact Cordis effect disposer.',
+      },
+      {
+        signature: 'registerFamily(family: PromptFamily): () => void',
+        description: 'Register one prompt family; every prompt in the family is attributed to it. A duplicate family name or any duplicate name+version pair throws without registering the rest.',
+        parameters: [{ name: 'family', description: 'the named family to register.' }],
+        returns: 'one disposer withdrawing the whole family.',
+      },
+      {
+        signature: 'catalog(): PromptDef[]',
+        description: 'Every registered prompt, detached, in registration order.',
+        parameters: [],
+        returns: 'a fresh array over the registered definitions.',
+      },
+      {
+        signature: 'families(): PromptFamily[]',
+        description: 'Every registered family with its prompts, detached, in registration order. Standalone defs are not part of any family.',
+        parameters: [],
+        returns: 'a fresh family list.',
+      },
+      {
+        signature: 'byName(name: SignatureId | string): PromptDef | undefined',
+        description: 'Resolve a prompt by name; when a signature has several variants this returns the first registered (the baseline).',
+        parameters: [{ name: 'name', description: 'signature name to resolve.' }],
+        returns: 'the baseline definition, or `undefined` when unknown.',
+      },
+      {
+        signature: 'variants(name: SignatureId | string): PromptDef[]',
+        description: 'Every variant of one signature, in registration order — the candidate set a prompt-optimization loop selects from.',
+        parameters: [{ name: 'name', description: 'signature name to collect.' }],
+        returns: 'a fresh array of that signature\'s variants.',
+      },
+      {
+        signature: 'variant(name: SignatureId | string, version: string): PromptDef | undefined',
+        description: 'Resolve one exact variant by name and version.',
+        parameters: [{ name: 'name', description: 'signature name to resolve.' }, { name: 'version', description: 'exact version to resolve.' }],
+        returns: 'the matching definition, or `undefined` when unknown.',
+      },
+      {
+        signature: 'ancestry(name: SignatureId | string, version: string): PromptDef[]',
+        description: 'The parentage chain of one variant from itself up to its baseline (root last), following `parentVersion` edges. A variant with no parent yields just itself; an unknown start yields an empty chain.',
+        parameters: [{ name: 'name', description: 'signature name to walk.' }, { name: 'version', description: 'variant version to start from.' }],
+        returns: 'the chain, itself first.',
+      },
+      {
+        signature: 'resolve(name: SignatureId | string, version?: string): PromptDef | undefined',
+        description: 'Resolve one signature\'s serving variant: the exact version when supplied, otherwise the most recently registered variant.',
+        parameters: [{ name: 'name', description: 'signature name to resolve.' }, { name: 'version', description: 'optional exact version.' }],
+        returns: 'the resolved definition, or `undefined` when unknown.',
+      },
+    ],
+  },
+  {
     key: 'sandbox',
     summary: 'Abstract process-sandbox service.',
     description: 'Abstract process-sandbox service. confine must return enforcing argv or fail closed at wrap or runner-execution time; silent unconfined passthrough is forbidden. Functional probes arbitrate multi-runner chains and may be skipped for a sole candidate, whose own refusal remains the fail-closed end.',
@@ -2398,6 +2472,14 @@ export const EVENT_API: readonly EventApiEntry[] = [
     parameters: [{ name: 'options', description: 'the full request. A LOOP-built request carries the process-local {@link markAgentLoopRequest} identity and arrives deep-frozen (mutation throws): its content is a pure function of the session log (the reconstructability Agent Note), so listeners read it, never rewrite it. Hand-built calls do not carry that marker; their messages already obey the immutable creation contract.' }],
   },
   {
+    name: 'prompt-catalog/change',
+    mode: 'emit',
+    signature: '\'prompt-catalog/change\'(): void',
+    summary: 'Emitted when any catalogue registration is added or withdrawn.',
+    description: 'Emitted when any catalogue registration is added or withdrawn.',
+    parameters: [],
+  },
+  {
     name: 'session-telemetry/record',
     mode: 'waterfall',
     signature: '\'session-telemetry/record\'(record: SessionTelemetryRecord, next: () => SessionTelemetryRecord): SessionTelemetryRecord',
@@ -2867,7 +2949,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'ContinuableSubagentDescriptorData',
-    declaration: 'export interface ContinuableSubagentDescriptorData extends SubagentDescriptorBase {\n    readonly mode: \'continuable\';\n    readonly label: string;\n    readonly agentProvider?: string;\n    readonly agentModel?: string;\n    readonly persona?: string;\n    readonly toolFilter?: ToolRestriction;\n}',
+    declaration: 'export interface ContinuableSubagentDescriptorData extends SubagentDescriptorBase {\n    readonly mode: \'continuable\';\n    readonly label: string;\n    readonly agentProvider?: string;\n    readonly agentModel?: string;\n    readonly persona?: string;\n    readonly toolFilter?: ToolRestriction;\n    readonly agentPreset?: string;\n}',
   },
   {
     name: 'CordisDynamicPackageId',
@@ -2920,6 +3002,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'CredentialRef',
     declaration: 'export type CredentialRef = Branded<\'CredentialRef\'>;',
+  },
+  {
+    name: 'DecompositionPlan',
+    declaration: 'export interface DecompositionPlan {\n    readonly planId: string;\n    readonly objective: ObjectiveSpec;\n    readonly workGraph: WorkGraph;\n}',
   },
   {
     name: 'DiffCallView',
@@ -3028,6 +3114,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'EpochHeader',
     declaration: 'export interface EpochHeader {\n    config: LlmCallConfig;\n    adapterDefaults?: LlmCallConfigAdapterDefaults;\n    system?: string;\n    tools?: ToolSchema[];\n}',
+  },
+  {
+    name: 'FieldType',
+    declaration: 'export type FieldType = \'text\' | \'list\' | \'json\';',
   },
   {
     name: 'FileDiff',
@@ -3466,6 +3556,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface ModelModalityMap {\n    text: \'text\';\n    image: \'image\';\n}',
   },
   {
+    name: 'ObjectiveSpec',
+    declaration: 'export interface ObjectiveSpec {\n    readonly desiredOutcome: string;\n    readonly successCriteria: readonly string[];\n}',
+  },
+  {
     name: 'ObjectJsonSchema',
     declaration: 'export type ObjectJsonSchema = JsonSchemaNode & {\n    type: \'object\';\n};',
   },
@@ -3476,6 +3570,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'PermissionSelect',
     declaration: 'export interface PermissionSelect {\n    options: PresetOption[];\n    currentValue: string;\n}',
+  },
+  {
+    name: 'PlanProposalRequest',
+    declaration: 'export interface PlanProposalRequest {\n    readonly objective: ObjectiveSpec;\n    readonly signal?: AbortSignal;\n    readonly session?: Session;\n}',
+  },
+  {
+    name: 'PlanProposalResult',
+    declaration: 'export interface PlanProposalResult {\n    readonly plan: DecompositionPlan;\n    readonly fellBack: boolean;\n}',
   },
   {
     name: 'PostToolDecision',
@@ -3540,6 +3642,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'PromptContext',
     declaration: 'export interface PromptContext {\n    readonly name: string;\n    readonly order: number;\n    readonly text: string | ((context: AssembleContext) => string);\n}',
+  },
+  {
+    name: 'PromptDef',
+    declaration: 'export interface PromptDef {\n    readonly name: SignatureId;\n    readonly version: string;\n    readonly parentVersion?: string;\n    readonly inputFields: readonly SignatureField[];\n    readonly outputFields: readonly SignatureField[];\n    readonly text: string;\n}',
+  },
+  {
+    name: 'PromptFamily',
+    declaration: 'export interface PromptFamily {\n    readonly name: string;\n    readonly prompts: readonly PromptDef[];\n}',
   },
   {
     name: 'PromptSection',
@@ -4010,6 +4120,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface ShellSandboxInfo {\n    mode: SandboxMode;\n    denied: boolean;\n    enforcement?: SandboxEnforcement;\n    runnerFailed?: boolean;\n}',
   },
   {
+    name: 'SignatureField',
+    declaration: 'export interface SignatureField {\n    readonly name: string;\n    readonly description: string;\n    readonly required: boolean;\n    readonly fieldType: FieldType;\n}',
+  },
+  {
+    name: 'SignatureId',
+    declaration: 'export type SignatureId = Branded<\'SignatureId\'>;',
+  },
+  {
     name: 'SkillCandidate',
     declaration: 'export interface SkillCandidate extends SkillSummary {\n    readonly rank: number;\n    readonly locator: unknown;\n    readonly path?: string;\n    readonly metadata?: Readonly<Record<string, unknown>>;\n}',
   },
@@ -4095,7 +4213,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'SubagentCapabilities',
-    declaration: 'export interface SubagentCapabilities {\n    readonly outputSchema: boolean;\n    readonly depthLimit: boolean;\n    readonly toolFilter: boolean;\n    readonly persona: boolean;\n}',
+    declaration: 'export interface SubagentCapabilities {\n    readonly outputSchema: boolean;\n    readonly depthLimit: boolean;\n    readonly toolFilter: boolean;\n    readonly persona: boolean;\n    readonly agentPreset: boolean;\n}',
   },
   {
     name: 'SubagentDescendantListEntry',
@@ -4151,7 +4269,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'SubagentStartRequest',
-    declaration: 'export interface SubagentStartRequest {\n    readonly label?: string;\n    readonly prompt: ContentBlock[];\n    readonly parent: Agent;\n    readonly signal: AbortSignal;\n    readonly agentOptions?: AgentOptions;\n    readonly outputSchema?: ObjectJsonSchema;\n    readonly maxDepth?: number;\n    readonly toolFilter?: ToolRestriction;\n    readonly persona?: string;\n}',
+    declaration: 'export interface SubagentStartRequest {\n    readonly label?: string;\n    readonly prompt: ContentBlock[];\n    readonly parent: Agent;\n    readonly signal: AbortSignal;\n    readonly agentOptions?: AgentOptions;\n    readonly outputSchema?: ObjectJsonSchema;\n    readonly maxDepth?: number;\n    readonly toolFilter?: ToolRestriction;\n    readonly persona?: string;\n    readonly agentPreset?: string;\n}',
   },
   {
     name: 'SubagentStopReason',
@@ -4644,6 +4762,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'WorkflowStopReason',
     declaration: 'export type WorkflowStopReason = \'completed\' | \'cancelled\' | \'error\';',
+  },
+  {
+    name: 'WorkGraph',
+    declaration: 'export class WorkGraph {\n    constructor(units: readonly WorkUnit[]);\n    units(): readonly WorkUnit[];\n    topologicalOrder(): readonly WorkUnitIdType[];\n}',
+  },
+  {
+    name: 'WorkUnit',
+    declaration: 'export interface WorkUnit {\n    readonly id: WorkUnitIdType;\n    readonly objectiveContribution: string;\n    readonly dependencySet: readonly WorkUnitIdType[];\n    readonly writeSurface: readonly string[];\n    readonly completionCriteria: readonly string[];\n}',
   },
 ]
 

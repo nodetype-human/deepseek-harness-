@@ -88,6 +88,7 @@ export interface SubagentCapabilities {
   readonly depthLimit: boolean
   readonly toolFilter: boolean
   readonly persona: boolean
+  readonly agentPreset: boolean
 }
 
 /**
@@ -146,6 +147,17 @@ export interface SubagentStartRequest {
    * persona (strict `{{…}}` interpolation against the registered variables).
    */
   readonly persona?: string
+  /**
+   * Optional per-child agent preset: compose the child from the named preset
+   * (the roster's standing mount) instead of joining its parent's live
+   * composition. Requires {@link SubagentCapabilities.agentPreset}; rejected at
+   * start otherwise. Providers that seed the child with parent history declare
+   * no such capability — replaying that history under a different composition
+   * would misrepresent the turns the child inherited. Continuable children
+   * record the selection in their durable descriptor so cold resume recomposes
+   * it even when the parent's composition has since moved.
+   */
+  readonly agentPreset?: string
 }
 
 /**

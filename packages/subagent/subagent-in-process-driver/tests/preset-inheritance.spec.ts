@@ -118,6 +118,31 @@ describe('a child agent composed in-process', () => {
     await run.dispose()
   })
 
+  it('composes from an explicitly requested preset instead of inheriting the parent\'s', async () => {
+    const { ctx, parent } = await setupPresetHost()
+
+    const run = await startInProcessRun({ ...spawnRequest(parent), agentPreset: 'reviewing' }, {})
+    await run.result
+
+    expect(ctx.tools.schemas(run.localAgent).map(schema => schema.name)).toEqual(['reviewing_only'])
+    // The header records the requested composition, not the parent's: a cold
+    // read of the child rebuilds the tool set it actually ran under.
+    expect(run.localAgent?.session.header.agentPreset).toBe('reviewing')
+    await run.dispose()
+  })
+
+  it('rejects an unknown explicit preset before composing any child', async () => {
+    const { ctx, parent } = await setupPresetHost()
+    const sessionsBefore = ctx.sessions.list().length
+
+    await expect(startInProcessRun({ ...spawnRequest(parent), agentPreset: 'nope' }, {}))
+      .rejects.toThrow(/preset "nope" not found/)
+
+    // The unpublished creation transaction rolled back: no half-composed child
+    // session or agent remains from the rejected start.
+    expect(ctx.sessions.list().length).toBe(sessionsBefore)
+  })
+
   it('follows a parent that switched preset while blank', async () => {
     const { ctx, parent } = await setupPresetHost()
     // A DIFFERENT preset, so the assertion below distinguishes reading the

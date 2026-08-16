@@ -256,7 +256,16 @@ interface MaterializeInputs {
     delegatedPolicies: DelegatedPolicyOverrides
   }
   agentOptions: AgentOptions
-  composition: { persona?: string | undefined; toolFilter?: ToolRestriction | undefined }
+  composition: {
+    persona?: string | undefined
+    toolFilter?: ToolRestriction | undefined
+    /**
+     * Explicitly selected child preset: the request on fresh creation, the
+     * durable descriptor's recorded value on cold resume. Absent joins the
+     * parent's live composition.
+     */
+    agentPreset?: string | undefined
+  }
   signal: AbortSignal
 }
 
@@ -420,6 +429,7 @@ export class SubagentContinuationManager {
       ...agentModel !== undefined ? { agentModel } : {},
       ...request.persona !== undefined ? { persona: request.persona } : {},
       ...request.toolFilter !== undefined ? { toolFilter: request.toolFilter } : {},
+      ...request.agentPreset !== undefined ? { agentPreset: request.agentPreset } : {},
     })
     // Capture before the first await: a later parent switch belongs to the
     // parent's future, not to this child.
@@ -440,9 +450,9 @@ export class SubagentContinuationManager {
         childId,
         provider: spec.provider,
         parent,
-        create: { seed, meta: childSessionMeta(parent, childDepth, lineageSeedLength), delegatedPolicies },
+        create: { seed, meta: childSessionMeta(parent, childDepth, lineageSeedLength, request.agentPreset), delegatedPolicies },
         agentOptions: resolveChildAgentOptions(parent, request.agentOptions, childDepth),
-        composition: { persona: request.persona, toolFilter: request.toolFilter },
+        composition: { persona: request.persona, toolFilter: request.toolFilter, agentPreset: request.agentPreset },
         signal: spec.signal,
       })
       return this.submitMaterialized(
@@ -920,7 +930,7 @@ export class SubagentContinuationManager {
           ...descriptor.agentProvider !== undefined ? { provider: descriptor.agentProvider } : {},
           ...descriptor.agentModel !== undefined ? { model: descriptor.agentModel } : {},
         },
-        composition: { persona: descriptor.persona, toolFilter: descriptor.toolFilter },
+        composition: { persona: descriptor.persona, toolFilter: descriptor.toolFilter, agentPreset: descriptor.agentPreset },
         signal: options.signal,
       })
     } catch (error: unknown) {
@@ -993,14 +1003,19 @@ export class SubagentContinuationManager {
     // `AgentRegistry.enter()` is the authoritative collision boundary for an id
     // some other owner holds — a duplicate would reject there with rollback.
     inputs.signal.throwIfAborted()
-    const setup = (childCtx: Context): AgentSetupCommit => {
+    const setup = async (childCtx: Context): Promise<AgentSetupCommit> => {
       // Only fresh creation seeds the delegation policy onto the child's own
       // log (after any fork seed, so fresh policy wins stale seed state); a
       // cold resume replays those persisted events instead.
       if (create !== undefined) {
         appendDelegatedPolicyOverrides((childCtx.agent as Agent).session, create.delegatedPolicies)
       }
-      applyChildComposition(childCtx, parent, inputs.composition)
+      // An explicit composition.agentPreset — the request's selection on
+      // creation; the descriptor's recorded selection on cold resume — mounts
+      // from the roster so a recomposed parent cannot silently move a child
+      // that was delegated to a different preset. Absent it, the child joins
+      // the parent's live composition as always.
+      await applyChildComposition(childCtx, parent, inputs.composition)
       return this.setupRegistry.apply(childCtx)
     }
     const observer = this.host.observeActivation(provider, childId, parent)

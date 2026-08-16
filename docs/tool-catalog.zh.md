@@ -39,6 +39,7 @@
 | `@deepseek-ai/dsh-tool-subagent-report` | `report` | `ctx.subagents`、`ctx.systemPrompt`、`a live continuable in-process child Agent` | `tool/call`、`tool/result`、`a user-role message in the direct parent session` | - | 按可继续的进程内子级注册，而非全局注册，因此该 schema 仅在这种子级内部可见，并且不受其全局 `toolFilter` 影响。同一份贡献还会安装子级作用域的 `tool:report` 系统提示词 section，本目录不渲染该 section。面向父级的 `send_message` 工具单独安装。 |
 | `@deepseek-ai/dsh-tool-jobs` | `job_kill`、`job_list`、`job_output` | `ctx.tools`、`ctx.jobs`、`ctx.systemPrompt` | `tool/call`、`tool/result`、`user/message via agent.inject() for background completion notices` | - | 与任务种类无关的后台任务控制器：后台 bash 命令、PTY 发送和 subagent 都通过相同的 3 个工具读取、列出和终止。加载该插件会挂接控制器，从而启用生产方的 `ctx.jobs.start()`。 |
 | `@deepseek-ai/dsh-tool-todo` | `todo_write` | `ctx.tools`、`owning Agent session` | `tool/call`、`todo/write`、`tool/result` | - | todo_write 是会话所有的状态；UI 将最新的 todo/write 事件渲染为检查清单。`allowParallelInProgress` 是没有默认值的必填项，因此本目录明确选择 `true`，对应描述允许同时存在多个 `in_progress` 项。选择 `false` 的部署会获得同一工具，但描述会要求只能有 1 个活动任务。 |
+| `@deepseek-ai/dsh-tool-planner` | `consult_planner` | `ctx.tools`、`ctx.planner` | `tool/call`、`tool/result`、`planner/request when the calling agent supplies its session` | - | consult_planner 委派给已组合的 planner 引擎；目录以一个占位路由启动该 LLM provider，而 schema 采集从不真正调用它。 |
 | `@deepseek-ai/dsh-tool-workflow` | `workflow` | `ctx.tools`、`ctx.workflowEngine`、`ctx.systemPrompt`、`a calling Agent (exec.agent parents the script children)` | `tool/call`、`tool/result` | - | - |
 | `@deepseek-ai/dsh-tool-web` | `web_fetch`、`web_search` | `ctx.tools`、`ctx.web`、`ctx.systemPrompt` | `tool/call`、`tool/result` | - | web_search 和 web_fetch 将提供方选择置于 ctx.web 之后，使模型可见 schema 在更换后端时保持稳定。 |
 
@@ -1495,6 +1496,10 @@ lsp 工具将提供方选择和语言服务器子进程置于 ctx.lsp 之后，�
     "run_in_background": {
       "type": "boolean",
       "description": "Whether to run as a background job and return its id. Defaults to false; collect with job_output or stop with job_kill."
+    },
+    "preset": {
+      "type": "string",
+      "description": "Agent preset to compose the subagent from instead of inheriting this agent's composition (tool set and prompt sections). Omit to inherit. Name only presets from the deployment's agent preset roster; an unknown or disallowed name fails the delegation. Requires a child composition provider — fork-style subagents that inherit this conversation cannot be recomposed."
     }
   },
   "required": [
@@ -1732,6 +1737,40 @@ lsp 工具将提供方选择和语言服务器子进程置于 ctx.lsp 之后，�
 来源：[`packages/todo/tool-todo/src/index.ts`](../packages/todo/tool-todo/src/index.ts)
 
 todo_write 是会话所有的状态；UI 将最新的 todo/write 事件渲染为检查清单。`allowParallelInProgress` 是没有默认值的必填项，因此本目录明确选择 `true`，对应描述允许同时存在多个 `in_progress` 项。选择 `false` 的部署会获得同一工具，但描述会要求只能有 1 个活动任务。
+
+<a id="deepseek-aidsh-tool-planner"></a>
+
+## `@deepseek-ai/dsh-tool-planner`
+
+### `consult_planner`
+
+在执行前咨询 planner agent，把一个大目标分解为工作单元。planner 运行一次隔离的模型调用，并返回简洁的计划：每单元一行，说明它做什么、它构建在哪些单元之上、它写入哪些文件，以及它的完成准则。用于实质性的多部分任务；对于小的或原子的任务，请直接完成。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "objective": {
+      "type": "string",
+      "description": "The objective to decompose, stated as one concrete outcome."
+    },
+    "successCriteria": {
+      "type": "array",
+      "description": "Optional success criteria for the whole objective; the planner splits or refines them per unit.",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "objective"
+  ]
+}
+```
+
+来源：[`packages/planning/tool-planner/src/index.ts`](../packages/planning/tool-planner/src/index.ts)
+
+consult_planner 委派给已组合的 planner 引擎；目录以一个占位路由启动该 LLM provider，而 schema 采集从不真正调用它。
 
 <a id="deepseek-aidsh-tool-workflow"></a>
 

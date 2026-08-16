@@ -10,6 +10,9 @@ import { globSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, resolve } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
 import type { ToolSchema } from '@deepseek-ai/dsh-llm'
+import LlmRuntime from '@deepseek-ai/dsh-llm'
+import LlmPlannerEngine from '@deepseek-ai/dsh-planner-llm'
+import * as ToolPlanner from '@deepseek-ai/dsh-tool-planner'
 import AgentRegistry from '@deepseek-ai/dsh-agent'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import { createScope } from '@deepseek-ai/dsh-scope'
@@ -100,7 +103,7 @@ const OUT = 'docs/tool-catalog.md'
 function registerCatalogSubagentProvider(ctx: Context, name: string): void {
   const provider: SubagentProvider = {
     name,
-    capabilities: { outputSchema: true, depthLimit: true, toolFilter: true, persona: true },
+    capabilities: { outputSchema: true, depthLimit: true, toolFilter: true, persona: true, agentPreset: true },
     inheritsParentContext: false,
     start: () => Promise.reject(new Error('tool-catalog provider cannot start a child')),
     // Declared so consumers configured for continuable background mode mount.
@@ -517,6 +520,20 @@ const TOOL_PACKAGES: ToolPackage[] = [
     },
     note:
       'todo_write is session-owned state; UIs render the latest todo/write event as a checklist. `allowParallelInProgress` is required with no default, so the catalog states its choice: `true`, whose description invites several `in_progress` items. A deployment choosing `false` receives the same tool with a description asking for exactly one active task.',
+  },
+  {
+    pkg: '@deepseek-ai/dsh-tool-planner',
+    dir: 'tool-planner',
+    source: 'packages/planning/tool-planner/src/index.ts',
+    requires: ['ctx.tools', 'ctx.planner'],
+    writes: ['tool/call', 'tool/result', 'planner/request when the calling agent supplies its session'],
+    async mount(ctx) {
+      await ctx.plugin(LlmRuntime)
+      await ctx.plugin(LlmPlannerEngine, { provider: 'planner-route', model: 'planner-model' })
+      await ctx.plugin(ToolPlanner)
+    },
+    note:
+      'consult_planner delegates to the composed planner engine; the catalog boots the LLM provider with a placeholder route, which the schema harvest never calls.',
   },
   {
     pkg: '@deepseek-ai/dsh-tool-workflow',

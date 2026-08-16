@@ -1,0 +1,21 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": { "rootDir": "src", "outDir": "lib/types" },
+  "include": ["src"],
+  "references": [
+    { "path": "../../../vendor/cosmokit" },
+    { "path": "../../../vendor/cordis" },
+    { "path": "../../../vendor/schemastery" },
+    { "path": "../../runtime-diagnostics/invariants" },
+    { "path": "../../llm/llm" },
+    { "path": "../../util/timeout" },
+    { "path": "../../core/session" },
+    { "path": "../planning" },
+    { "path": "../../prompt/prompt-catalog" },
+    { "path": "../../prompt/prompt-catalog-builtin" },
+    { "path": "../../prompt/prompt-example" },
+    { "path": "../../prompt/prompt-metric" },
+    { "path": "../../prompt/prompt-selection" },
+    { "path": "../../prompt/prompt-signature" }
+  ]
+}

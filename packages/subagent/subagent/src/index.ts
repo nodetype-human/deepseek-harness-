@@ -210,6 +210,21 @@ export class SubagentRuntime extends Service {
    * @throws when continuation services are unavailable or materialization fails.
    */
   async startContinuable(spec: ContinuableStartSpec): Promise<ContinuableStart> {
+    // The manager composes every continuable child itself, so the one-shot
+    // capability flags do not gate here — the seeding shape does: a provider
+    // whose children inherit parent history cannot honor an explicit preset,
+    // because replaying that history under another composition misrepresents
+    // the turns the child inherited.
+    if (spec.request.agentPreset !== undefined) {
+      const provider = this.expectProvider(spec.provider)
+      if (provider.inheritsParentContext) {
+        throw new SubagentError(
+          `subagent provider "${provider.name}" seeds children with parent history `
+          + 'and cannot compose them from an explicit agentPreset',
+          'UNSUPPORTED_CAPABILITY',
+        )
+      }
+    }
     return this.requireContinuations().startContinuable(spec)
   }
 
@@ -484,6 +499,7 @@ export class SubagentRuntime extends Service {
       { when: request.maxDepth !== undefined, cap: 'depthLimit' },
       { when: request.toolFilter !== undefined, cap: 'toolFilter' },
       { when: request.persona !== undefined, cap: 'persona' },
+      { when: request.agentPreset !== undefined, cap: 'agentPreset' },
     ]
     for (const { when, cap } of needs) {
       if (when && !provider.capabilities[cap]) {

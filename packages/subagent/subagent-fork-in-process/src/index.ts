@@ -59,7 +59,17 @@ function completedTurnPrefix(parent: Agent): SessionEvent[] {
  * restrict() and a scoped shadowing persona section).
  */
 class ForkInProcessProvider implements SubagentProvider {
-  readonly capabilities: SubagentCapabilities = { outputSchema: true, depthLimit: true, toolFilter: true, persona: true }
+  // No `agentPreset`: the fork seed replays the parent's completed turns, and
+  // replaying them under a different preset's composition would misrepresent
+  // the turns the child inherited (the service rejects the start before this
+  // provider runs — the fail-loud capability rule).
+  readonly capabilities: SubagentCapabilities = {
+    outputSchema: true,
+    depthLimit: true,
+    toolFilter: true,
+    persona: true,
+    agentPreset: false,
+  }
   // Context contract: a forked child IS seeded with the parent's completed-turn prefix.
   readonly inheritsParentContext = true
 

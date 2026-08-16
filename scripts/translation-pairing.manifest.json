@@ -3,10 +3,20 @@
     ".agents/notes/AGENTS.md",
     ".agents/notes/implemented/AGENTS.md",
     ".agents/notes/implemented/CLAUDE.md",
+    ".agents/notes/implemented/architecture/2026-08-16-dspy-signature-planner-plugins.md",
     "docs/AGENTS.md",
     "docs/cordis-api/inherited.md",
     "docs/i18n/style-samples.md",
     "docs/i18n/terminology.md",
-    "docs/i18n/translation-prompt.md"
+    "docs/i18n/translation-prompt.md",
+    "packages/planning/README.md",
+    "packages/planning/planner-llm/README.md",
+    "packages/planning/planning/README.md",
+    "packages/planning/tool-planner/README.md",
+    "packages/prompt/README.md",
+    "packages/prompt/prompt-catalog-builtin/README.md",
+    "packages/prompt/prompt-catalog-section/README.md",
+    "packages/prompt/prompt-catalog/README.md",
+    "packages/prompt/prompt-signature/README.md"
   ]
 }

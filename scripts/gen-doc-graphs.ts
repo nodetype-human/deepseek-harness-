@@ -285,6 +285,23 @@ const SERVICE_ROLES: ServiceRole[] = [
     note: 'Folds logged plan/mode state, flushes user selections at turn boundaries, renders deployment-owned guidance, registers /plan, and keeps the plan-exit schema stable across transitions.',
   },
   {
+    key: 'promptCatalog',
+    pkg: 'prompt-catalog',
+    title: 'Signature-linked prompt catalogue',
+    mode: 'core',
+    consumers: ['planner-llm', 'prompt-catalog-section'],
+    note: 'Registry of typed, versioned prompt definitions resolved by name, version, and parentVersion ancestry; the planner resolves its decomposition guidance and the section plugin serves one signature into the system prompt.',
+  },
+  {
+    key: 'planner',
+    pkg: 'planning',
+    title: 'Objective decomposition engine',
+    mode: 'seam',
+    implementations: ['planner-llm'],
+    consumers: ['tool-planner'],
+    note: 'Maps an objective to a correct-by-birth work graph; the LLM provider parses one bounded auxiliary call and falls back to a single unit, and the consult tool surfaces the terse plan to the model.',
+  },
+  {
     key: 'agentPresets',
     pkg: 'agent-presets',
     title: 'Per-session agent composition',

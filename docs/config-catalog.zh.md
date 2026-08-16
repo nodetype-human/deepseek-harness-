@@ -1374,6 +1374,82 @@ export interface PlanModeConfig {
 
 来源：[`packages/plan/plan-mode/src/index.ts:70`](../packages/plan/plan-mode/src/index.ts)
 
+<a id="deepseek-aidsh-planner-llm"></a>
+
+## `@deepseek-ai/dsh-planner-llm`
+
+需要：`llm`
+
+```ts config-catalog
+/** Required deployment policy for the LLM planner. */
+export interface PlannerLlmConfig {
+  /** Registered provider route for the decomposition call. */
+  readonly provider: string
+  /** Model id for the decomposition call. */
+  readonly model: string
+  /** End-to-end auxiliary request deadline in milliseconds. */
+  readonly timeoutMs?: number
+  /** Auxiliary generation output-token cap. */
+  readonly maxOutputTokens?: number
+  /** Catalogue signature supplying the decomposition guidance. */
+  readonly signature?: string
+  /** Exact guidance variant; absent serves the catalogue's latest. */
+  readonly version?: string
+  /** Adapter-owned reasoning effort for the decomposition call. */
+  readonly reasoningEffort?: string
+}
+```
+
+来源：[`packages/planning/planner-llm/src/index.ts:56`](../packages/planning/planner-llm/src/index.ts)
+
+<a id="deepseek-aidsh-prompt-catalog-section"></a>
+
+## `@deepseek-ai/dsh-prompt-catalog-section`
+
+需要：`systemPrompt` · `promptCatalog`
+
+```ts config-catalog
+/** Required deployment choice for one catalogue-served prompt section. */
+export interface Config {
+  /** Signature name whose fulfilling text the section serves. */
+  signature: string
+  /** Exact variant version; absent serves the most recently registered variant. */
+  version?: string
+  /** Section order in the assembled prompt; the persona slot by default. */
+  order?: number
+  /** Section registration name; derived from the signature by default. */
+  sectionName?: string
+  /** Treat the resolved text as the complete system prompt. */
+  complete?: boolean
+}
+```
+
+来源：[`packages/prompt/prompt-catalog-section/src/index.ts:16`](../packages/prompt/prompt-catalog-section/src/index.ts)
+
+<a id="deepseek-aidsh-prompt-selection"></a>
+
+## `@deepseek-ai/dsh-prompt-selection`
+
+需要：`promptCatalog`
+
+```ts config-catalog
+/** Deployment-tunable selection policy; every field optional with defaults. */
+export interface SelectionConfig {
+  /** Samples a non-baseline variant needs before it may be served. */
+  readonly minSamples?: number
+  /** Exploration weight of the deterministic UCB re-sampling rule. */
+  readonly explorationC?: number
+  /** Prior lead a challenger needs to displace the baseline. */
+  readonly selectionMargin?: number
+  /** Matched-task duels a challenger needs before its paired verdict is trusted. */
+  readonly minPairs?: number
+  /** One task in this many is held out from selection priors. */
+  readonly heldOutDivisor?: number
+}
+```
+
+来源：[`packages/prompt/prompt-selection/src/config.ts:8`](../packages/prompt/prompt-selection/src/config.ts)
+
 <a id="deepseek-aidsh-pwsh-local"></a>
 
 ## `@deepseek-ai/dsh-pwsh-local`
@@ -2501,6 +2577,22 @@ export interface Config {
 
 来源：[`packages/lsp/tool-lsp/src/index.ts:58`](../packages/lsp/tool-lsp/src/index.ts)
 
+<a id="deepseek-aidsh-tool-planner"></a>
+
+## `@deepseek-ai/dsh-tool-planner`
+
+需要：`tools` · `planner`
+
+```ts config-catalog
+/** Planner tool configuration. */
+export interface Config {
+  /** Optional override of the registered tool name. */
+  toolName?: string
+}
+```
+
+来源：[`packages/planning/tool-planner/src/index.ts:20`](../packages/planning/tool-planner/src/index.ts)
+
 <a id="deepseek-aidsh-tool-pwsh"></a>
 
 ## `@deepseek-ai/dsh-tool-pwsh`
@@ -2649,12 +2741,19 @@ export interface Config {
    * budget belongs to the child runtime or its own deployment.
    */
   maxDepth?: number | 'provider-managed'
+  /**
+   * Presets the model may name in the `preset` argument, restricting the full
+   * roster. Omission accepts any roster preset; the executor validates the
+   * named preset against this list and then the roster, so a disallowed or
+   * unknown id fails the tool call instead of composing the child.
+   */
+  allowedPresets?: string[]
 }
 ```
 
 依赖：[`AgentOptions`](subsystems/core.md)
 
-来源：[`packages/subagent/tool-subagent/src/index.ts:29`](../packages/subagent/tool-subagent/src/index.ts)
+来源：[`packages/subagent/tool-subagent/src/index.ts:33`](../packages/subagent/tool-subagent/src/index.ts)
 
 <a id="deepseek-aidsh-tool-subagent-report"></a>
 
@@ -3048,6 +3147,7 @@ export interface Config {
 - `@deepseek-ai/dsh-client-ui-model-selection`（[`packages/client/ui-model-selection/src/index.ts`](../packages/client/ui-model-selection/src/index.ts)）
 - `@deepseek-ai/dsh-client-ui-permission-presets`（[`packages/client/ui-permission-presets/src/index.ts`](../packages/client/ui-permission-presets/src/index.ts)）
 - `@deepseek-ai/dsh-client-ui-plan`（[`packages/client/ui-plan/src/index.ts`](../packages/client/ui-plan/src/index.ts)）
+- `@deepseek-ai/dsh-client-ui-prompt-improve`（[`packages/client/ui-prompt-improve/src/index.ts`](../packages/client/ui-prompt-improve/src/index.ts)）
 - `@deepseek-ai/dsh-client-ui-settings`（[`packages/client/ui-settings/src/index.ts`](../packages/client/ui-settings/src/index.ts)）
 - `@deepseek-ai/dsh-client-ui-settings-general`（[`packages/client/ui-settings-general/src/index.ts`](../packages/client/ui-settings-general/src/index.ts)）
 - `@deepseek-ai/dsh-client-ui-settings-models`（[`packages/client/ui-settings-models/src/index.ts`](../packages/client/ui-settings-models/src/index.ts)）
@@ -3073,8 +3173,11 @@ export interface Config {
 - `@deepseek-ai/dsh-host-directory-picker-auto` — 需要 `webServer` · `loader`（[`packages/host/directory-picker-auto/src/index.ts`](../packages/host/directory-picker-auto/src/index.ts)）
 - `@deepseek-ai/dsh-host-directory-picker-native`（[`packages/host/directory-picker-native/src/index.ts`](../packages/host/directory-picker-native/src/index.ts)）
 - `@deepseek-ai/dsh-host-plugin-inventory` — 需要 `loader`（[`packages/host/plugin-inventory/src/index.ts`](../packages/host/plugin-inventory/src/index.ts)）
+- `@deepseek-ai/dsh-host-prompt-improve` — 需要 `llm` · `agentDefaultModel`（[`packages/host/prompt-improve/src/index.ts`](../packages/host/prompt-improve/src/index.ts)）
 - `@deepseek-ai/dsh-llm`（[`packages/llm/llm/src/index.ts`](../packages/llm/llm/src/index.ts)）
 - `@deepseek-ai/dsh-lsp`（[`packages/lsp/lsp/src/index.ts`](../packages/lsp/lsp/src/index.ts)）
+- `@deepseek-ai/dsh-prompt-catalog`（[`packages/prompt/prompt-catalog/src/index.ts`](../packages/prompt/prompt-catalog/src/index.ts)）
+- `@deepseek-ai/dsh-prompt-catalog-builtin` — 需要 `promptCatalog`（[`packages/prompt/prompt-catalog-builtin/src/index.ts`](../packages/prompt/prompt-catalog-builtin/src/index.ts)）
 - `@deepseek-ai/dsh-schedule` — 需要 `agents` · `sessions` · `tools` · `sessionPersistence`（[`packages/schedule/schedule/src/index.ts`](../packages/schedule/schedule/src/index.ts)）
 - `@deepseek-ai/dsh-session`（[`packages/core/session/src/index.ts`](../packages/core/session/src/index.ts)）
 - `@deepseek-ai/dsh-session-checkpoint-policy` — 需要 `llm` · `sessionPersistence` · `sessions` · `tools`（[`packages/session/session-checkpoint-policy/src/index.ts`](../packages/session/session-checkpoint-policy/src/index.ts)）
@@ -3104,6 +3207,7 @@ export interface Config {
 - `@deepseek-ai/dsh-fs` — 抽象 `FileSystem`（[`packages/fs/fs/src/index.ts`](../packages/fs/fs/src/index.ts)）
 - `@deepseek-ai/dsh-host-directory-picker` — 抽象 `DirectoryPicker`（[`packages/host/directory-picker/src/index.ts`](../packages/host/directory-picker/src/index.ts)）
 - `@deepseek-ai/dsh-jobs` — 抽象 `JobRegistry`（[`packages/jobs/jobs/src/index.ts`](../packages/jobs/jobs/src/index.ts)）
+- `@deepseek-ai/dsh-planning` — 抽象 `PlannerEngine`（[`packages/planning/planning/src/index.ts`](../packages/planning/planning/src/index.ts)）
 - `@deepseek-ai/dsh-sandbox` — 抽象 `SandboxProvider`（[`packages/sandbox/sandbox/src/index.ts`](../packages/sandbox/sandbox/src/index.ts)）
 - `@deepseek-ai/dsh-session-persistence` — 抽象 `SessionPersistence`（[`packages/session/session-persistence/src/index.ts`](../packages/session/session-persistence/src/index.ts)）
 - `@deepseek-ai/dsh-session-query` — 抽象 `SessionQueryEngine`（[`packages/session-query/session-query/src/index.ts`](../packages/session-query/session-query/src/index.ts)）
@@ -3138,6 +3242,9 @@ export interface Config {
 - `@deepseek-ai/dsh-loader-smoke`（[`packages/test-support/loader-smoke/src/index.ts`](../packages/test-support/loader-smoke/src/index.ts)）
 - `@deepseek-ai/dsh-native-command`（[`packages/util/native-command/src/index.ts`](../packages/util/native-command/src/index.ts)）
 - `@deepseek-ai/dsh-output-retention`（[`packages/util/output-retention/src/index.ts`](../packages/util/output-retention/src/index.ts)）
+- `@deepseek-ai/dsh-prompt-example`（[`packages/prompt/prompt-example/src/index.ts`](../packages/prompt/prompt-example/src/index.ts)）
+- `@deepseek-ai/dsh-prompt-metric`（[`packages/prompt/prompt-metric/src/index.ts`](../packages/prompt/prompt-metric/src/index.ts)）
+- `@deepseek-ai/dsh-prompt-signature`（[`packages/prompt/prompt-signature/src/index.ts`](../packages/prompt/prompt-signature/src/index.ts)）
 - `@deepseek-ai/dsh-sandbox-windows-acl`（[`packages/sandbox/sandbox-windows-acl/src/index.ts`](../packages/sandbox/sandbox-windows-acl/src/index.ts)）
 - `@deepseek-ai/dsh-scope`（[`packages/core/scope/src/index.ts`](../packages/core/scope/src/index.ts)）
 - `@deepseek-ai/dsh-sdk-client`（[`packages/sdk/client/src/index.ts`](../packages/sdk/client/src/index.ts)）
